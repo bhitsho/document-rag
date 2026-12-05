@@ -1,0 +1,148 @@
+[
+    {
+      "id": 1,
+      "type": "direct",
+      "question": "Which satellite mission supplies the imagery, and what are its resolution and revisit cycle?",
+      "expected_answer": "Sentinel-2, 10 m resolution (B11 and B12 are 20 m and resampled to 10 m), 5-day revisit cycle.",
+      "source_pages": [1, 6, 7],
+      "answer_location": "text + table",
+      "verified": false
+    },
+    {
+      "id": 2,
+      "type": "direct",
+      "question": "Which ten cities were studied?",
+      "expected_answer": "Ahmedabad, Bangalore, Chennai, Delhi, Hyderabad, Jaipur, Kolkata, Lucknow, Mumbai, Pune.",
+      "source_pages": [6],
+      "answer_location": "text",
+      "verified": false
+    },
+    {
+      "id": 3,
+      "type": "direct",
+      "question": "How long is the input window, and what is predicted?",
+      "expected_answer": "A 6-month sliding window [t-6, t-1] is used to predict dengue incidence for the next month (month t).",
+      "source_pages": [9, 45],
+      "answer_location": "text",
+      "verified": false
+    },
+    {
+      "id": 4,
+      "type": "direct",
+      "question": "What is the NDVI formula and which bands does it use?",
+      "expected_answer": "NDVI = (B8 - B4) / (B8 + B4), using the NIR band (B8) and the Red band (B4).",
+      "source_pages": [8],
+      "answer_location": "equation",
+      "notes": "Tests equation extraction.",
+      "verified": false
+    },
+    {
+      "id": 5,
+      "type": "direct",
+      "question": "How does the report handle cloud cover?",
+      "expected_answer": "Monthly median composites: for each month, all cloud-free observations are selected and each pixel takes the temporal median.",
+      "source_pages": [7],
+      "answer_location": "text + equation",
+      "verified": false
+    },
+    {
+      "id": 6,
+      "type": "direct",
+      "question": "What loss function does the Lightweight ConvLSTM ensemble use?",
+      "expected_answer": "A composite loss: MSE + 0.1 x SMAPE.",
+      "source_pages": [12],
+      "answer_location": "text + equation",
+      "verified": false
+    },
+    {
+      "id": 7,
+      "type": "direct",
+      "question": "Which optimizer was used, and what range of early-stopping patience?",
+      "expected_answer": "AdamW; early-stopping patience ranges from 15 to 40.",
+      "source_pages": [45],
+      "answer_location": "table",
+      "verified": false
+    },
+    {
+      "id": 8,
+      "type": "multi_passage",
+      "question": "How does the CNN-XGBoost hybrid weight its two branches, and why does that help when imagery is cloudy?",
+      "expected_answer": "Inverse Error Weighted Fusion: each branch's weight is inversely proportional to its MAE on a validation set, so the lower-error branch gets more weight. If the CNN branch suffers from clouds or noise, the weighting compensates automatically.",
+      "source_pages": [13],
+      "answer_location": "text + equation",
+      "verified": false
+    },
+    {
+      "id": 9,
+      "type": "multi_passage",
+      "question": "Which ablated components mattered most and least, and what did the report conclude about Hopfield memory and RoPE?",
+      "expected_answer": "Per the text: Wavelet Pyramid Fusion mattered most (Delta MAE +18.534, Delta RMSE +21.873, Delta R2 -0.017), then the Differentiable Causal Graph (Delta MAE +14.949, Delta RMSE +17.680). Evidential fusion, Liquid SSM and PA-ConvLSTM gave moderate gains. Hopfield memory and rotary attention had the smallest effect: they help robustness but are not strictly required and could optionally be removed to save compute.",
+      "source_pages": [39, 40],
+      "answer_location": "text",
+      "notes": "CONFLICT: Table 5.2 (p.40) shows the 'wo Wavelet Plain CNN' variant with LOWER MAE (200.59 vs 225.54) and its Full Model values differ from the text (225.54 / 0.9335 vs 246.898 / 0.929). Decide which source the expected answer follows.",
+      "verified": false
+    },
+    {
+      "id": 10,
+      "type": "multi_passage",
+      "question": "Why does the conclusion say MSTFA generalizes better than the Lightweight ConvLSTM?",
+      "expected_answer": "Lightweight ConvLSTM scored slightly higher on satellite-only R2 (0.928) but its fused ensemble dropped to 0.918, while MSTFA improved from 0.847 (satellite-only) to 0.929 with fusion. The report takes this as evidence MSTFA generalizes better.",
+      "source_pages": [41, 42],
+      "answer_location": "table + text",
+      "verified": false
+    },
+    {
+      "id": 11,
+      "type": "multi_passage",
+      "question": "How do SWIR and NDVI relate to mosquito breeding, and which formulas are used to compute the related indices?",
+      "expected_answer": "SWIR measures surface moisture, which reflects stagnant water in gutters and urban construction where mosquitoes lay eggs; NDVI shows the vegetation that provides shade and humidity for adult survival. Formulas: NDVI = (B8-B4)/(B8+B4); NDWI = (B3-B8)/(B3+B8) for water bodies; NDSI_SWIR = (B8-B12)/(B8+B12) for soil moisture in unpaved urban areas.",
+      "source_pages": [1, 8],
+      "answer_location": "text + equations",
+      "verified": false
+    },
+    {
+      "id": 12,
+      "type": "table_number",
+      "question": "How much does fusion improve MSTFA's R2 over the satellite-only model, and what is the formula for that improvement?",
+      "expected_answer": "R2 rises from 0.847 (satellite-only) to 0.929 (ensemble), a +9.68% improvement. Formula: (R2_ensemble - R2_satellite) / R2_satellite x 100.",
+      "source_pages": [23, 41],
+      "answer_location": "table + equation",
+      "verified": false
+    },
+    {
+      "id": 13,
+      "type": "table_number",
+      "question": "What are the training settings and parameter count of MSTFA's TIFF branch?",
+      "expected_answer": "AdamW optimizer, learning rate 3e-4, 150 epochs, early-stopping patience 40, about 4.2M parameters (WavePyramid + PAConvLSTM + RoPE Transformer).",
+      "source_pages": [22],
+      "answer_location": "table",
+      "verified": false
+    },
+    {
+      "id": 14,
+      "type": "table_number",
+      "question": "Which model has the lowest MAE in the final comparison table, and how does that compare with what the conclusion claims?",
+      "expected_answer": "The satellite-only Lightweight ConvLSTM has the lowest MAE in the table (221.839). MSTFA's ensemble (246.898) is the lowest among the ensemble results. The conclusion's claim that MSTFA has the lowest MAE holds only for ensembles.",
+      "source_pages": [41, 42],
+      "answer_location": "table + text",
+      "verified": false
+    },
+    {
+      "id": 15,
+      "type": "unanswerable",
+      "question": "How long did the MSTFA model take to train?",
+      "expected_answer": "Not stated in the report. Appendix A lists hardware (e.g., NVIDIA T4 / RTX GPUs, Google Colab Pro) but no training time. A good system says the report does not give this.",
+      "source_pages": [44],
+      "answer_location": "none",
+      "verified": false
+    },
+    {
+      "id": 16,
+      "type": "unanswerable_figure_only",
+      "question": "In the GradCAM figure, what does the heatmap for Lucknow show?",
+      "expected_answer": "Cannot be answered from text. The heatmaps exist only as images (Fig. 5.24); the text only describes general patterns (peri-urban green spaces, stagnant water, flooded zones) without describing Lucknow. A good system says it cannot find this.",
+      "source_pages": [35, 36],
+      "answer_location": "figure",
+      "verified": false
+    }
+]
