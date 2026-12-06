@@ -181,3 +181,4 @@ cython_debug/
 .cursorindexingignore
 
 extracted_pages.json
+chunks.json
