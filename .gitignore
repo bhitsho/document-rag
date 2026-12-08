@@ -183,3 +183,4 @@ cython_debug/
 extracted_pages.json
 chunks.json
 chroma_db
+results_*.json

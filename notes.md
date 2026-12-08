@@ -5,3 +5,9 @@ The problems that we face right now are:
 -Hyphenated line breaks. infec- / tion splits a word across lines, which hurts both embedding and exact matching.
 -Sections cross page boundaries. §3.4.3 starts on page 8, but its GI equation lands on page 9. If you chunk strictly per page, you split it.
 -All the chunks created are super raw, may even cut words in between, tables are hardly recognizable, but the positive being none of the chunks exceed the token limit for embedding for the embedding model we are using.
+-  
+    q4 has the formula in its 4th chunk
+    q10 does contain a chunk from pg 41 in its rank 2, it doesnt contain a chunk from pg 42 in its top 4
+    q13 does not contain any chunk from its expected page 22 in its top 4 chunks
+    q14 contains the pg 41 tables' chunk in its top 4th
+    and many more

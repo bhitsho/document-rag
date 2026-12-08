@@ -1,6 +1,13 @@
 import json
 import chromadb
 from sentence_transformers import SentenceTransformer
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+EMBED_MODEL_NAME=os.getenv("EMBED_MODEL_NAME")
+COLLECTION_NAME=os.getenv("COLLECTION_NAME")
+DB_PATH=os.getenv("DB_PATH")
 
 
 def build_index(chunks, model):
@@ -19,11 +26,11 @@ def build_index(chunks, model):
     )
 
     client = chromadb.PersistentClient(
-        path="./chroma_db"
+        path=DB_PATH
     )
 
     collection = client.get_or_create_collection(
-        name="report_chunks",
+        name=COLLECTION_NAME,
         configuration={
             "hnsw": {
                 "space": "cosine"
@@ -48,7 +55,7 @@ if __name__ == "__main__":
     with open("chunks.json", encoding="utf-8") as f:
         chunks = json.load(f)
 
-    model = SentenceTransformer("all-MiniLM-L6-v2")
+    model = SentenceTransformer(EMBED_MODEL_NAME)
 
     collection = build_index(chunks, model)
 
