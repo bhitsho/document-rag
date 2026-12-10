@@ -12,3 +12,4 @@ The problems that we face right now are:
     q14 contains the pg 41 tables' chunk in its top 4th
     and many more
 -we can now successfully generate answer with the context provided, although there stil are some discrepencies for questions that solely can be answered from a table only, since the chunks are all over the place, direct ones, multi-passage ones and unanswerable ones hold up pretty well.
+-Q13 fails when the question says 'TIFF branch' but succeeds with the table row's own wording, so the problem is vocabulary mismatch, not the model's ability.
