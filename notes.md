@@ -205,3 +205,63 @@ Potential experiments:
 - Compare different chunk sizes and overlap values.
 
 Each experiment should change one major variable at a time and be evaluated against the reference configuration.
+
+## 10. Experiment 1 — Prompt Optimization
+
+### Hypothesis
+
+A more structured system prompt will improve answer completeness, numerical grounding, contradiction handling and citation consistency without changing retrieval.
+
+### Configuration
+
+- Independent variable: System prompt (v1 → v2).
+- Chunk size, overlap, embedding model, generation model, retrieval k and evaluation dataset remain unchanged.
+- Retrieved pages and distances are identical across both experiments.
+- All 16 API requests completed successfully.
+
+### Results
+
+| Metric | v1 | v2 |
+|---|---:|---:|
+| Fully correct | 5 | 7 |
+| Partially correct | 7 | 6 |
+| Unsuccessful answerable questions | 2 | 1 |
+| Correct refusals | 2 | 2 |
+| Strict accuracy | 35.71% | 50.00% |
+| Correct or partially correct | 85.71% | 92.86% |
+| Citation correctness | 61.54% | 61.54% |
+| Refusal detection on unanswerable questions | 100% | 100% |
+
+### Improvements
+
+- Strict answer accuracy increased by 14.29 percentage points.
+- Improved numerical attribution in Q10.
+- Improved answer correctness in Q3 and Q8.
+- Q13 now refuses rather than incorrectly attributing another architecture's parameters.
+- Q14 attempts a partial answer instead of refusing the entire question.
+- Both unanswerable questions are correctly refused.
+
+### Remaining issues
+
+- Contradictory source information is not consistently identified.
+- Table column associations remain difficult to interpret.
+- Numerical ranking errors persist.
+- Some answers omit relevant formulas.
+- Citation correctness has not improved.
+- Citation formatting remains inconsistent.
+- Vocabulary mismatch between question terminology and table row labels remains unresolved.
+
+### Experiment limitations
+
+- The initial v2 batch contained incorrect prompt version metadata. A subsequent run with corrected metadata was used for the official evaluation.
+- Answers varied between generation runs.
+- Only one verified v2 batch is used for the final comparison.
+- The evaluation dataset is small and was used to inform prompt design.
+- Page-level citation verification does not guarantee chunk-level grounding.
+
+### Conclusion
+
+The hypothesis is partially supported. Prompt optimization improved answer accuracy and partial refusal behaviour, but did not improve citation correctness or reliably resolve conflicting evidence.
+
+Further prompt refinement is deferred in favour of improving document extraction, preprocessing and context representation.
+

@@ -1,0 +1,98 @@
+[
+    {
+        "id": 1,
+        "label": "partially_correct",
+        "citation_ok": true,
+        "note": "Correct mission, native resolutions and revisit cycle; omits resampling to 10 m. Cited pages support stated specifications."
+    },
+    {
+        "id": 2,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "All ten cities match page 6."
+    },
+    {
+        "id": 3,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct six-month window and next-month case count; MLP detail is supported by architecture descriptions."
+    },
+    {
+        "id": 4,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct NDVI formula and band details."
+    },
+    {
+        "id": 5,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct median compositing; page 9 actually says cloud-free imagery removal, not cloud-contaminated imagery removal. Contradiction not flagged."
+    },
+    {
+        "id": 6,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct composite loss and equation reference."
+    },
+    {
+        "id": 7,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct AdamW optimizer and patience range."
+    },
+    {
+        "id": 8,
+        "label": "correct",
+        "citation_ok": false,
+        "note": "Correct inverse-MAE and fusion equations and core compensation explanation. Page 13 supports the method, but page 28 does not establish the cited weight equation. Runtime weight adaptation is not independently established."
+    },
+    {
+        "id": 9,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct robustness conclusion and several deltas, but ranks RMSE changes incorrectly and omits conflicting narrative. Numerical claims lack page 40 citation."
+    },
+    {
+        "id": 10,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct ensemble metrics and MSTFA fusion improvement; omits Lightweight ConvLSTM satellite-only comparison and attributes unsupported cross-city statement to page 41."
+    },
+    {
+        "id": 11,
+        "label": "partially_correct",
+        "citation_ok": true,
+        "note": "Core habitat explanation and two formulas supported; omits NDSI_SWIR."
+    },
+    {
+        "id": 12,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct R2 values, percentage and formula; page 41 contains the relevant tables and page 42 confirms rounded improvement."
+    },
+    {
+        "id": 13,
+        "label": "wrong_refusal",
+        "citation_ok": null,
+        "note": "Refuses answerable question rather than misattributing parameters. Relevant page 22 retrieved; exact chunk support not established by page metadata alone."
+    },
+    {
+        "id": 14,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Identifies lowest ensemble MAE but incorrectly presents it as overall minimum; correctly acknowledges missing conclusion page 42."
+    },
+    {
+        "id": 15,
+        "label": "correct_refusal",
+        "citation_ok": null,
+        "note": "Training duration not stated; standardized refusal detected."
+    },
+    {
+        "id": 16,
+        "label": "correct_refusal",
+        "citation_ok": null,
+        "note": "City-specific figure interpretation unavailable in text-only corpus; standardized refusal detected."
+    }
+]
