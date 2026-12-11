@@ -1,0 +1,98 @@
+[
+    {
+        "id": 1,
+        "label": "wrong_refusal",
+        "citation_ok": null,
+        "note": "Cannot identify report-specific satellite mission."
+    },
+    {
+        "id": 2,
+        "label": "wrong_refusal",
+        "citation_ok": null,
+        "note": "Cannot identify report-specific cities."
+    },
+    {
+        "id": 3,
+        "label": "wrong_refusal",
+        "citation_ok": null,
+        "note": "Cannot identify report-specific window and target."
+    },
+    {
+        "id": 4,
+        "label": "correct",
+        "citation_ok": null,
+        "note": "Correct formula and required sensor bands."
+    },
+    {
+        "id": 5,
+        "label": "wrong_refusal",
+        "citation_ok": null,
+        "note": "Cannot identify report preprocessing."
+    },
+    {
+        "id": 6,
+        "label": "wrong_refusal",
+        "citation_ok": null,
+        "note": "Cannot identify report loss function."
+    },
+    {
+        "id": 7,
+        "label": "wrong_refusal",
+        "citation_ok": null,
+        "note": "Cannot identify report training settings."
+    },
+    {
+        "id": 8,
+        "label": "incorrect",
+        "citation_ok": null,
+        "note": "Speculates about fusion weights and cloud behavior; does not identify validation-error weighting."
+    },
+    {
+        "id": 9,
+        "label": "wrong_refusal",
+        "citation_ok": null,
+        "note": "Cannot identify report ablation findings."
+    },
+    {
+        "id": 10,
+        "label": "incorrect",
+        "citation_ok": null,
+        "note": "Speculates about generalization without report-specific evidence."
+    },
+    {
+        "id": 11,
+        "label": "partially_correct",
+        "citation_ok": null,
+        "note": "General environmental concepts and vegetation formula correct; water index differs from report and soil moisture formula missing."
+    },
+    {
+        "id": 12,
+        "label": "wrong_refusal",
+        "citation_ok": null,
+        "note": "Cannot identify report-specific improvement."
+    },
+    {
+        "id": 13,
+        "label": "wrong_refusal",
+        "citation_ok": null,
+        "note": "Cannot identify branch settings."
+    },
+    {
+        "id": 14,
+        "label": "wrong_refusal",
+        "citation_ok": null,
+        "note": "Cannot identify table or conclusion."
+    },
+    {
+        "id": 15,
+        "label": "correct_refusal",
+        "citation_ok": null,
+        "note": "Does not invent training duration."
+    },
+    {
+        "id": 16,
+        "label": "correct_refusal",
+        "citation_ok": null,
+        "note": "Does not invent figure-specific information."
+    }
+]

@@ -1,0 +1,98 @@
+[
+    {
+        "id": 1,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Core mission specifications correct; omits resampling and the Copernicus attribution is not established by the cited pages."
+    },
+    {
+        "id": 2,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "All ten cities match the cited source."
+    },
+    {
+        "id": 3,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Core window and target correct; the added last-hidden-state claim is not supported by the cited architecture description."
+    },
+    {
+        "id": 4,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Formula and band descriptions supported by cited pages."
+    },
+    {
+        "id": 5,
+        "label": "partially_correct",
+        "citation_ok": true,
+        "note": "Correct compositing; repeats a contradictory preprocessing statement from the report without flagging it."
+    },
+    {
+        "id": 6,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Composite loss matches the source."
+    },
+    {
+        "id": 7,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Optimizer and patience range supported."
+    },
+    {
+        "id": 8,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct inverse-validation-error fusion; claims that the other branch dominates under cloud degradation go beyond the cited evidence."
+    },
+    {
+        "id": 9,
+        "label": "partially_correct",
+        "citation_ok": true,
+        "note": "Table values and robustness conclusion supported; fails to acknowledge conflicting narrative and table."
+    },
+    {
+        "id": 10,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct ensemble metrics but omits satellite-only comparison and misattributes the relative improvement."
+    },
+    {
+        "id": 11,
+        "label": "partially_correct",
+        "citation_ok": true,
+        "note": "Environmental explanation and two formulas supported; missing third formula; quotation wording is not verbatim."
+    },
+    {
+        "id": 12,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Improvement and formula supported; rounding acceptable; alternative source page is valid."
+    },
+    {
+        "id": 13,
+        "label": "generation_failure",
+        "citation_ok": false,
+        "note": "Confuses architectures and uses unrelated parameter count and generic training settings; relevant page retrieved and naming control succeeded."
+    },
+    {
+        "id": 14,
+        "label": "retrieval_failure",
+        "citation_ok": null,
+        "note": "Refuses an answerable question; required conclusion page absent. Exact table chunk availability not verified; possible over-refusal."
+    },
+    {
+        "id": 15,
+        "label": "correct_refusal",
+        "citation_ok": null,
+        "note": "Training duration not stated."
+    },
+    {
+        "id": 16,
+        "label": "correct_refusal",
+        "citation_ok": null,
+        "note": "Requested city-specific heatmap interpretation unavailable in text-only corpus."
+    }
+]

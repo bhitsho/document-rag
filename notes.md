@@ -1,15 +1,207 @@
-The problems that we face right now are:
--The equations in the document are split over the lines and lose meaning after extracation.
--The rows of a table are extracted in one line, so they are good, but the columns loose meaning and cant be corresponded with which are which.
--The first row's name continues on the next line (...RoPE / Transformer), so the label is split from its values.
--Hyphenated line breaks. infec- / tion splits a word across lines, which hurts both embedding and exact matching.
--Sections cross page boundaries. §3.4.3 starts on page 8, but its GI equation lands on page 9. If you chunk strictly per page, you split it.
--All the chunks created are super raw, may even cut words in between, tables are hardly recognizable, but the positive being none of the chunks exceed the token limit for embedding for the embedding model we are using.
--  
-    q4 has the formula in its 4th chunk
-    q10 does contain a chunk from pg 41 in its rank 2, it doesnt contain a chunk from pg 42 in its top 4
-    q13 does not contain any chunk from its expected page 22 in its top 4 chunks
-    q14 contains the pg 41 tables' chunk in its top 4th
-    and many more
--we can now successfully generate answer with the context provided, although there stil are some discrepencies for questions that solely can be answered from a table only, since the chunks are all over the place, direct ones, multi-passage ones and unanswerable ones hold up pretty well.
--Q13 fails when the question says 'TIFF branch' but succeeds with the table row's own wording, so the problem is vocabulary mismatch, not the model's ability.
+# RAG Project — Development and Experiment Notes
+
+## 1. PDF Extraction Issues
+
+The following problems were identified during PDF text extraction:
+
+- Equations are split across multiple lines and may lose their mathematical meaning after extraction.
+- Table rows are generally extracted on a single line, but the relationship between column headers and their corresponding values is lost.
+- Long table row labels sometimes continue onto the next line, separating the component name from its corresponding values (e.g., RoPE Transformer).
+- Hyphenated line breaks split words across lines, which can negatively affect embeddings and exact matching.
+- Sections cross page boundaries. For example, Section 3.4.3 starts on page 8, but its GI equation appears on page 9. Page-based chunking separates these related elements.
+
+## 2. Chunking Observations
+
+### Current configuration
+
+| Parameter | Value |
+|---|---|
+| Chunk size | 800 characters |
+| Chunk overlap | 120 characters |
+| Total chunks | 123 |
+| Embedding model | all-MiniLM-L6-v2 |
+| Embedding token limit | 256 tokens |
+| Distance metric | Cosine |
+
+### Observations
+
+- Fixed-character chunking produces raw chunks without considering sentence, word, paragraph or section boundaries.
+- Words may be cut in the middle.
+- Tables are difficult to interpret because their structure is not preserved.
+- Related information may be distributed across different chunks or pages.
+- None of the current chunks exceed the embedding model's token limit.
+
+## 3. Retrieval Evaluation — v1
+
+### Results
+
+| Metric | Value |
+|---|---:|
+| Hit@4 | 93% |
+| Hit@8 | 100% |
+| MRR@8 | 0.73 |
+
+These are page-level retrieval metrics and do not guarantee that the specific answer-bearing text is present in the retrieved chunks.
+
+### Question-specific observations
+
+- Q4: The chunk containing the NDVI formula is retrieved at rank 4.
+- Q10: A chunk from page 41 is retrieved at rank 2, but page 42 is absent from the top 4.
+- Q13: No chunk from the expected source page 22 appears in the top 4. At k=8, page 22 appears at rank 5.
+- Q14: The chunk containing the comparison table from page 41 appears within the top 4, but page 42 is absent even at k=8.
+
+### Findings
+
+- Direct factual questions generally perform well.
+- Questions involving tables, equations and information distributed across multiple pages are more challenging.
+- Increasing k improves page-level retrieval coverage but may introduce irrelevant or misleading context.
+
+## 4. Answer Generation — v1
+
+### Configuration
+
+| Parameter | Value |
+|---|---|
+| Generation model | openai/gpt-oss-20b |
+| API provider | Groq |
+| Retrieval k | 8 |
+| Prompt version | v1 |
+| Evaluation questions | 16 |
+| Answerable questions | 14 |
+| Unanswerable questions | 2 |
+
+### Implemented features
+
+- Context-grounded answer generation.
+- Page-level citations.
+- Fixed refusal phrase for unavailable information.
+- Instructions for handling contradictory evidence.
+- Single-question and batch processing modes.
+- No-context baseline generation.
+- Configurable retrieval k.
+- Retrieved context inspection.
+- Exception handling and exponential backoff.
+- Request throttling and rate-limit handling.
+- Structured experiment logging.
+- Output file overwrite protection.
+
+## 5. Generation Evaluation — v1
+
+### Evaluation methodology
+
+Each generated answer was manually evaluated against the expected answer and the original report.
+
+Answers were assessed for factual correctness, completeness, citation correctness and appropriate refusal behaviour.
+
+Strict accuracy considers only fully correct answers. Partially correct answers are reported separately.
+
+### Results
+
+| Metric | RAG | No-context |
+|---|---:|---:|
+| Fully correct | 5 | 1 |
+| Partially correct | 7 | 1 |
+| Unsuccessful answerable questions | 2 | 12 |
+| Correct refusals | 2 | 2 |
+| Strict answer accuracy | 35.71% | 7.14% |
+| Correct or partially correct | 85.71% | 14.29% |
+| Correct refusal rate | 100% | 100% |
+| Successful API requests | 16/16 | 16/16 |
+
+### Citation evaluation
+
+- All cited page numbers correspond to pages present in the retrieved context.
+- Page-level citation correctness: 8/13 (61.54%).
+- Citation existence does not guarantee that the cited page supports the associated claim.
+- Citation formatting is inconsistent, including Unicode brackets, non-breaking spaces and multiple page numbers within one citation.
+
+### Baseline observations
+
+- General knowledge questions can be answered without retrieval.
+- Most report-specific questions cannot be answered without context.
+- The model generally acknowledges missing information rather than inventing report-specific numerical values.
+- Some answers speculate about report-specific methodology without sufficient evidence.
+- Retrieval substantially improves answer coverage and correctness.
+
+## 6. Generation Failure Analysis
+
+### Answer completeness — Q1 and Q11
+
+The model provides the main answer but omits relevant supporting details or formulas.
+
+### Unsupported additional claims — Q3 and Q8
+
+The model answers the core question correctly but introduces additional claims that are not fully supported by the cited material.
+
+### Contradictory source information — Q5 and Q9
+
+The report contains inconsistencies between different sections and between its numerical tables and written interpretations.
+
+The model reproduces or selects conflicting information without explicitly acknowledging the disagreement, despite being instructed to identify contradictions.
+
+### Numerical association — Q10
+
+The model retrieves relevant numerical values but associates an improvement percentage with the wrong comparison.
+
+This demonstrates that retrieving correct numerical information does not guarantee correct interpretation.
+
+### Vocabulary mismatch — Q13
+
+The expected source page is retrieved at k=8, but the model fails to associate the term "TIFF branch" with the component names used in the table.
+
+An unrelated parameter count from another architecture acts as a distractor.
+
+Control experiment:
+
+- Original question using "TIFF branch": incorrect answer.
+- Rephrased question using the table row's component names: correct answer.
+
+This indicates that vocabulary mismatch and entity association contribute to the failure, rather than an inability to interpret the table alone.
+
+### Incomplete retrieval and over-refusal — Q14
+
+The comparison table is retrieved, but the conclusion page is absent from the retrieved context.
+
+The model refuses the entire question instead of answering the supported portion.
+
+The exact contribution of retrieval and generation failures requires chunk-level inspection.
+
+## 7. Key Findings
+
+- High page-level retrieval accuracy does not necessarily translate into high answer accuracy.
+- Retrieving a relevant page does not guarantee retrieval of the exact answer-bearing information.
+- Raw PDF extraction and fixed-character chunking reduce context quality.
+- Tables and equations are particularly vulnerable to information loss during extraction.
+- Vocabulary mismatches can prevent the model from associating related information.
+- Irrelevant retrieved chunks can introduce misleading numerical information.
+- Contradictions within source documents require explicit handling.
+- Retrieval improves report-specific question answering significantly compared with the no-context baseline.
+
+## 8. Evaluation Limitations
+
+- The evaluation dataset contains only 16 questions.
+- Manual evaluation involves subjective grading decisions.
+- Some partially correct answers contain minor rather than fundamental errors.
+- Page-level citation verification does not establish exact chunk-level grounding.
+- Refusal phrase matching does not detect every semantically valid refusal, especially in baseline mode.
+- Different system prompts are used for RAG and baseline generation.
+- Results are specific to the current document, embedding model and generation model.
+- Generation results may vary across repeated API calls.
+
+## 9. Planned Optimization Experiments
+
+The current configuration and evaluation results will be preserved as generation-v1.
+
+Potential experiments:
+
+- Improve system prompt instructions for completeness, numerical grounding and contradiction handling.
+- Remove hyphenated line breaks during preprocessing.
+- Preserve words and sentence boundaries during chunking.
+- Include section headings in chunks to improve contextual identification.
+- Preserve table headers and their relationships with row values.
+- Improve equation representation during extraction.
+- Experiment with section-aware chunking.
+- Compare different retrieval k values.
+- Compare different chunk sizes and overlap values.
+
+Each experiment should change one major variable at a time and be evaluated against the reference configuration.
