@@ -265,3 +265,94 @@ The hypothesis is partially supported. Prompt optimization improved answer accur
 
 Further prompt refinement is deferred in favour of improving document extraction, preprocessing and context representation.
 
+## 11. Experiment 2 — Document Extraction and Preprocessing
+
+### Hypothesis
+
+Improving the representation of prose, tables and equations should improve retrieval quality and answer generation without changing the embedding or generation model.
+
+### Configuration
+
+- Independent variable: document extraction and preprocessing pipeline.
+- Reference configuration: generation-v2.
+- Prompt version: v2.
+- Chunk size: 800 characters.
+- Chunk overlap: 120 characters.
+- Retrieval k: 8.
+- Embedding and generation models remain unchanged.
+- Evaluation dataset remains unchanged.
+
+### Basic Text Preprocessing
+
+Implemented preprocessing functions:
+
+- Dehyphenation of words split across lines.
+- Horizontal whitespace normalization.
+- Excessive newline normalization, including removal of boundary newlines.
+- Reconstruction of prose paragraphs by replacing isolated newlines with spaces.
+
+Limitations:
+
+- Dehyphenation may remove legitimate hyphens.
+- Whitespace normalization may destroy spatial relationships in structured content.
+- Paragraph reconstruction may incorrectly merge headings, table cells and equation fragments.
+
+These transformations should only be applied to appropriate prose blocks.
+
+Implementation and individual testing are complete. Pipeline integration and evaluation are pending.
+
+### Structured Table Extraction
+
+The original plain-text extraction failed to reliably
+preserve relationships between table headers and values.
+
+Observations:
+- PyMuPDF text blocks do not consistently correspond
+  to logical table rows.
+- Multiple columns can appear within a single text line.
+- Wrapped cell contents can appear as separate rows.
+
+Implementation:
+- Native table detection using PyMuPDF find_tables().
+- Continuation row reconstruction.
+- Row-wise key-value serialization.
+
+Validation:
+- Manually inspected extracted tables across the report.
+- No missed tables observed.
+- No incorrect header-value associations observed.
+- No incorrectly merged rows observed.
+
+Limitations:
+- Continuation row detection is heuristic-based.
+- Serialization assumes a single header row.
+- Validation is specific to the current document.
+
+Hypothesis:
+Explicit column-value associations should improve
+retrieval and generation for table-dependent questions.
+
+Retrieval and generation evaluation is pending.
+
+### Equation Handling
+
+Pending implementation and validation.
+
+### Pipeline Integration
+
+Pending. The original extraction pipeline and index remain unchanged.
+
+### Results
+
+Pending retrieval and generation evaluation against the v2 reference configuration.
+
+### Experiment Limitations
+
+- Table extraction has been manually validated only on the current report.
+- Continuation row reconstruction and prose preprocessing rely on heuristics.
+- This experiment combines several extraction and preprocessing changes; its aggregate results will not isolate the contribution of each transformation.
+- The evaluation dataset is small and has informed the optimization decisions.
+
+### Conclusion
+
+Pending experimental evaluation.
