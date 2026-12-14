@@ -11,10 +11,17 @@ from extract_utils import (
     is_heading_block,
     get_table_index
 )
-from table_utils import merge_continuation_rows, serialize_table
+
+from table_utils import (
+    merge_continuation_rows,
+    serialize_table,
+    repair_table
+)
+
 load_dotenv()
 
 PDF_PATH = os.getenv("PDF_PATH")
+
 # Report content begins on PDF page 13.
 # Report page numbering starts from 1.
 START_PAGE = 13
@@ -22,7 +29,8 @@ START_PAGE = 13
 
 def extract_processed_page(
     page: pymupdf.Page,
-    serialize_tables: bool = False
+    serialize_tables: bool = False,
+    repair_tables: bool = False
 ) -> str:
 
     tables = page.find_tables()
@@ -77,11 +85,17 @@ def extract_processed_page(
                 processed_blocks.append(block_text)
                 continue
 
-            # Extract and serialize the table
+            # Extract raw table rows
             rows = tables.tables[table_index].extract()
 
+            # Repair complex table structures for Experiment 2C
+            if repair_tables:
+                rows = repair_table(rows)
+
+            # Merge continuation rows
             corrected_rows = merge_continuation_rows(rows)
 
+            # Serialize the corrected table
             serialized_text = serialize_table(corrected_rows)
 
             if serialized_text.strip():
@@ -112,7 +126,11 @@ def extract_processed_page(
     return "\n\n".join(processed_blocks)
 
 
-def extract_pdf(filename: str, mode: str = "raw") -> list[dict]:
+def extract_pdf(
+    filename: str,
+    mode: str = "raw"
+) -> list[dict]:
+
     pages_data = []
 
     with pymupdf.open(filename) as doc:
@@ -121,19 +139,33 @@ def extract_pdf(filename: str, mode: str = "raw") -> list[dict]:
             doc[START_PAGE - 1:], start=1
         ):
 
+            # Original baseline
             if mode == "raw":
                 text = page.get_text("text", sort=True)
 
+            # Experiment 2A
             elif mode == "processed":
                 text = extract_processed_page(page)
 
+            # Experiment 2B
             elif mode == "serialized":
                 text = extract_processed_page(
-                    page, serialize_tables=True
+                    page,
+                    serialize_tables=True
+                )
+
+            # Experiment 2C
+            elif mode == "repaired":
+                text = extract_processed_page(
+                    page,
+                    serialize_tables=True,
+                    repair_tables=True
                 )
 
             else:
-                raise ValueError(f"Invalid extraction mode: {mode}")
+                raise ValueError(
+                    f"Invalid extraction mode: {mode}"
+                )
 
             pages_data.append({
                 "page": page_num,
@@ -144,6 +176,7 @@ def extract_pdf(filename: str, mode: str = "raw") -> list[dict]:
 
 
 def main():
+
     parser = argparse.ArgumentParser()
 
     parser.add_argument(
@@ -155,17 +188,26 @@ def main():
     args = parser.parse_args()
 
     if not PDF_PATH:
-        raise ValueError("PDF_PATH environment variable is not set")
+        raise ValueError(
+            "PDF_PATH environment variable is not set"
+        )
 
     output_json = EXPERIMENTS[args.mode]["pages_file"]
 
     if os.path.exists(output_json):
-        raise FileExistsError(f"{output_json} already exists")
+        raise FileExistsError(
+            f"{output_json} already exists"
+        )
 
     pages_data = extract_pdf(PDF_PATH, args.mode)
 
     with open(output_json, "x", encoding="utf-8") as f:
-        json.dump(pages_data, f, indent=4, ensure_ascii=False)
+        json.dump(
+            pages_data,
+            f,
+            indent=4,
+            ensure_ascii=False
+        )
 
     print(f"Extraction mode: {args.mode}")
     print(f"Saved {len(pages_data)} pages to {output_json}")

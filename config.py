@@ -23,5 +23,10 @@ EXPERIMENTS = {
         "pages_file": "extracted_pages_serialized.json",
         "chunks_file": "chunks_serialized_safe.json",
         "collection_name": "report_chunks_serialized"
+    },
+    "repaired": {
+    "pages_file": "extracted_pages_repaired.json",
+    "chunks_file": "chunks_repaired_safe.json",
+    "collection_name": "report_chunks_repaired"
     }
 }

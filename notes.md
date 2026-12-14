@@ -792,3 +792,180 @@ Investigate chunk construction that preserves:
 - Complete serialized table rows.
 - Equations.
 - Embedding token limits.
+
+## 13. Experiment 2C — Complex Table Serialization Repair
+
+### Objective
+
+Correct confirmed table extraction defects identified during Experiment 2B's retrieval diagnostics.
+
+### Diagnostic Findings
+
+Inspection of retrieved chunks revealed three distinct problems:
+
+- Malformed headers and merged numerical cells.
+- Fragmentation of semantic units across chunks.
+- Missing architectural and hierarchical context.
+
+Inspection of raw PyMuPDF table extraction confirmed that malformed table structures originated from PDF extraction rather than continuation-row merging.
+
+### Implementation
+
+Implemented three functions in `table_utils.py`:
+
+- `repair_merged_headers()`
+- `repair_grouped_headers()`
+- `repair_table()`
+
+The merged-header repair separates SMAPE and ΔMAE into independent columns.
+
+The grouped-header repair converts the model comparison table into configuration-specific records, separating satellite-only and ensemble-fusion metrics.
+
+Both repairs are schema-aware and preserve the extracted numerical values without hardcoding page numbers or metric values.
+
+Integrated the repairs into the existing extraction pipeline through the `repaired` experimental configuration.
+
+### Validation
+
+| Metric | Result |
+|---|---:|
+| Tables inspected | 12 |
+| Tables repaired | 2 |
+| Unchanged tables | 10 |
+| Unit tests | Passed |
+| Idempotency checks | Passed |
+| Column consistency checks | Passed |
+
+Table 5.3 was transformed from six model rows into twelve configuration-specific records.
+
+Manual comparison against the original extracted rows confirmed preservation of numerical values.
+
+### Experimental Configuration
+
+- Extraction mode: repaired
+- Collection: report_chunks_repaired
+- Embedding model: all-MiniLM-L6-v2
+- Generation model: openai/gpt-oss-20b
+- Chunk size: 800 characters
+- Chunk overlap: 120 characters
+- Retrieval k: 8
+- Prompt version: v2
+- Indexed chunks: 124
+
+Experiment 2B served as the direct experimental control.
+
+### Retrieval Evaluation
+
+| Metric | Raw | Exp 2A | Exp 2B | Exp 2C |
+|---|---:|---:|---:|---:|
+| Chunks | 123 | 119 | 122 | 124 |
+| Hit@4 | 92.86% | 92.86% | 92.86% | 85.71% |
+| Hit@8 | 100% | 92.86% | 92.86% | 92.86% |
+| MRR@8 | ~0.73 | 0.6131 | 0.5774 | 0.5340 |
+| All@8 | N/A | 75% | 75% | 75% |
+
+Relative to Experiment 2B, MRR declined by approximately 7.52%.
+
+Q10's first relevant page rank decreased from 2 to 4.
+
+Q14's first relevant page rank decreased from 2 to 7.
+
+All other answerable questions retained their first-hit rank or miss status.
+
+### Generation Evaluation
+
+All 16 requests completed successfully without API errors or truncated responses.
+
+| Metric | Raw v2 | Exp 2A | Exp 2B | Exp 2C |
+|---|---:|---:|---:|---:|
+| Fully correct | 7 | 8 | 9 | 8 |
+| Partially correct | 6 | 5 | 4 | 5 |
+| Failed answerable | 1 | 1 | 1 | 1 |
+| Strict accuracy | 50% | 57.14% | 64.29% | 57.14% |
+| Correct or partial | 92.86% | 92.86% | 92.86% | 92.86% |
+| Semantic refusal accuracy | 100% | 50% | 50% | 100% |
+| Refusal phrase compliance | 100% | 0% | 0% | 0% |
+| Truncated responses | 0 | 0 | 1 | 0 |
+
+Experiment 2C generation grades are provisional. Independent source-page verification and citation correctness evaluation remain pending.
+
+### Target Question Analysis
+
+**Q9 — Ablation analysis**
+
+Correctly associated SMAPE and ΔMAE values with the retrieved components. However, incomplete table retrieval prevented comprehensive comparison across all ablation variants.
+
+**Q10 — Model comparison**
+
+Correctly associated R², MAE, RMSE and SMAPE values with their corresponding architectures and experimental configurations.
+
+However, the final interpretation incorrectly claimed superiority across all metrics despite reporting contradictory numerical evidence.
+
+This demonstrates that correct numerical extraction does not guarantee correct numerical reasoning.
+
+**Q13 — Architecture-specific hyperparameters**
+
+The model refused to answer instead of incorrectly attributing another architecture's parameter count.
+
+The terminology mismatch between the TIFF branch and its constituent components remains unresolved.
+
+**Q14 — Lowest MAE**
+
+Correctly identified Lightweight ConvLSTM Satellite Only as achieving an MAE of 221.839.
+
+Explicitly acknowledged that the conclusion was unavailable in the retrieved excerpts.
+
+**Q15 and Q16 — Unanswerable questions**
+
+Both responses correctly acknowledged insufficient evidence, restoring semantic refusal accuracy to 100%.
+
+Neither response complied with the standardized refusal phrase.
+
+### Key Findings
+
+1. PDF extraction defects can persist even after structured table serialization.
+2. Schema-aware repairs improve document representation and numerical associations.
+3. Improved representation does not necessarily improve embedding-based retrieval rankings.
+4. Correct numerical extraction and correct reasoning are separate capabilities.
+5. Page-level retrieval metrics cannot establish complete evidence availability.
+6. Missing architectural context remains an important source of ambiguity.
+7. Generation variability limits conclusions drawn from single evaluation batches.
+
+### Limitations
+
+- Repairs are specific to recognized table schemas.
+- Arbitrary character-based chunking can still fragment table rows.
+- Section and architectural context are not consistently preserved.
+- Conclusion retrieval remains incomplete.
+- Evaluation uses a small, previously reused question set.
+- Only one official generation batch was evaluated per configuration.
+- Chunking statistics beyond the final indexed chunk count were not recorded in this evaluation.
+- Citation correctness requires further source verification.
+
+### Conclusion
+
+Experiment 2C successfully corrected the identified table extraction defects and improved several numerical associations.
+
+However, aggregate strict answer accuracy and retrieval MRR declined relative to Experiment 2B.
+
+The experiment demonstrates improved input data quality, but does not establish improved overall RAG performance.
+
+### Experimental Decision
+
+Preserve all existing experimental collections.
+
+Retain the raw collection as the original reference baseline.
+
+Use repaired extraction as the starting point for framework-based chunking because it offers a more accurate structural representation of the report.
+
+Conclude custom document-processing experiments and transition to LlamaIndex.
+
+### Next Phase
+
+- LlamaIndex Document and TextNode abstractions.
+- Metadata management.
+- Sentence-aware chunking.
+- Hierarchical node parsing.
+- Parent-child retrieval.
+- Hybrid retrieval and reranking.
+- Comparative evaluation against the custom RAG implementation.
