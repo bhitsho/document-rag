@@ -16,16 +16,14 @@ import json
 import unicodedata
 
 from retrieve import load_retriever, retrieve
+from config import EXPERIMENTS, GEN_MODEL_NAME, DEFAULT_K
 from dotenv import load_dotenv
 
 
 load_dotenv()
-
-COLLECTION_NAME = os.getenv("COLLECTION_NAME")
-DB_PATH = os.getenv("DB_PATH")
 API_KEY = os.getenv("GROK_API_KEY")
 
-MODEL_NAME = "openai/gpt-oss-20b"
+MODEL_NAME = GEN_MODEL_NAME
 
 REFUSAL_PHRASE = "The question cannot be answered using the provided excerpts"
 
@@ -248,7 +246,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--k",
         type=int,
-        default=8,
+        default=DEFAULT_K,
         help="Number of chunks to retrieve"
     )
 
@@ -276,6 +274,13 @@ if __name__ == "__main__":
     choices=PROMPTS.keys(),
     default="v1",
     help="System prompt version used for answer generation"
+    )
+
+    parser.add_argument(
+    "--mode",
+    choices=list(EXPERIMENTS.keys()),
+    default="raw",
+    help="Experimental collection used for retrieval"
     )
 
     args = parser.parse_args()
@@ -322,7 +327,7 @@ if __name__ == "__main__":
 
         else:
 
-            model, collection = load_retriever()
+            model, collection = load_retriever(args.mode)
 
             hits = retrieve(
                 model,
@@ -385,7 +390,7 @@ if __name__ == "__main__":
 
         if not args.no_context:
 
-            model, collection = load_retriever()
+            model, collection = load_retriever(args.mode)
 
             hits = retrieve(
                 model,
@@ -419,7 +424,11 @@ if __name__ == "__main__":
                 "k": args.k,
                 "model": MODEL_NAME,
                 "no_context": args.no_context,
-                "prompt_version":args.prompt_version,
+                "prompt_version": (
+                    "baseline" if args.no_context else args.prompt_version
+                ),
+                "mode": None if args.no_context else args.mode,
+                "collection": None if args.no_context else collection.name,
                 "error": None
             }
 

@@ -265,122 +265,263 @@ The hypothesis is partially supported. Prompt optimization improved answer accur
 
 Further prompt refinement is deferred in favour of improving document extraction, preprocessing and context representation.
 
-## 11. Experiment 2 — Document Extraction and Preprocessing
+## 11. Experiment 2A — Block-aware Extraction and Text Preprocessing
+
+### Objective
+
+Evaluate whether improving extracted PDF text quality leads to better semantic retrieval, answer accuracy, completeness and grounding.
 
 ### Hypothesis
 
-Improving the representation of prose, tables and equations should improve retrieval quality and answer generation without changing the embedding or generation model.
+Raw PDF extraction introduces unnecessary line breaks, fragmented words, inconsistent whitespace and poorly formatted structured content.
 
-### Configuration
+Cleaning prose while preserving tables, equations and headings may improve the semantic representation of chunks and consequently improve retrieval and generation performance.
 
-- Independent variable: document extraction and preprocessing pipeline.
-- Reference configuration: generation-v2.
-- Prompt version: v2.
-- Chunk size: 800 characters.
-- Chunk overlap: 120 characters.
-- Retrieval k: 8.
-- Embedding and generation models remain unchanged.
-- Evaluation dataset remains unchanged.
+### Implementation
 
-### Basic Text Preprocessing
+#### Prose preprocessing
 
-Implemented preprocessing functions:
+Implemented the following transformations:
 
-- Dehyphenation of words split across lines.
-- Horizontal whitespace normalization.
-- Excessive newline normalization, including removal of boundary newlines.
-- Reconstruction of prose paragraphs by replacing isolated newlines with spaces.
+- Repair hyphenated line breaks.
+- Normalize horizontal whitespace.
+- Normalize consecutive newlines.
+- Reconstruct paragraphs by removing unnecessary single line breaks.
 
-Limitations:
+Combined these transformations into a reusable `preprocess_prose()` function.
 
-- Dehyphenation may remove legitimate hyphens.
-- Whitespace normalization may destroy spatial relationships in structured content.
-- Paragraph reconstruction may incorrectly merge headings, table cells and equation fragments.
+#### Block-aware extraction
 
-These transformations should only be applied to appropriate prose blocks.
+Used PyMuPDF dictionary-based extraction to access text blocks, lines, spans, bounding boxes and font sizes.
 
-Implementation and individual testing are complete. Pipeline integration and evaluation are pending.
+Implemented heuristic detection of:
 
-### Structured Table Extraction
+- Tables using bounding-box intersection.
+- Numbered equations using regular expressions.
+- Headings using font-size thresholds.
 
-The original plain-text extraction failed to reliably
-preserve relationships between table headers and values.
+Preprocessing was applied only to prose blocks. Detected structured content was preserved without prose transformations.
 
-Observations:
-- PyMuPDF text blocks do not consistently correspond
-  to logical table rows.
-- Multiple columns can appear within a single text line.
-- Wrapped cell contents can appear as separate rows.
+Structured table serialization was not applied in this experiment.
 
-Implementation:
-- Native table detection using PyMuPDF find_tables().
-- Continuation row reconstruction.
-- Row-wise key-value serialization.
-
-Validation:
-- Manually inspected extracted tables across the report.
-- No missed tables observed.
-- No incorrect header-value associations observed.
-- No incorrectly merged rows observed.
-
-Limitations:
-- Continuation row detection is heuristic-based.
-- Serialization assumes a single header row.
-- Validation is specific to the current document.
-
-Hypothesis:
-Explicit column-value associations should improve
-retrieval and generation for table-dependent questions.
-
-Retrieval and generation evaluation is pending.
-
-### Token-aware Chunking Safeguard
+#### Token-aware chunking safeguard
 
 Processed extraction initially generated 117 chunks.
 
-Token verification identified two oversized chunks:
+Token verification identified two chunks exceeding the embedding model's 256-token limit:
 
-- Chunk 98 (page 40): 344 tokens.
-- Chunk 103 (page 41): 315 tokens.
+- Chunk 98, page 40: 344 tokens.
+- Chunk 103, page 41: 315 tokens.
 
-Both contained dense numerical tables.
+Both chunks contained dense numerical tables.
 
-Implementation:
-- Dynamically account for special-token overhead.
-- Use tokenizer offset mappings.
-- Prefer newline and whitespace splitting boundaries.
-- Recursively split oversized chunks.
-- Preserve original text and page metadata.
-- Reassign unique chunk IDs.
+Implemented conditional token-aware splitting using:
 
-Results:
-- Total chunks: 119.
-- Maximum token count: 251.
-- Oversized chunks: 0.
-- Duplicate IDs: 0.
-- Text preservation validation passed.
+- Tokenizer offset mappings.
+- Dynamic special-token overhead calculation.
+- Preferred newline and whitespace boundaries.
+- Recursive splitting.
+- Preservation of text and page metadata.
+- Unique chunk ID reassignment.
 
-Limitations:
-- No additional overlap between subchunks.
-- Fallback boundaries may split words or numerical values.
-- Conditional splitting introduces an additional
-  variable into Experiment 2A.
+Validation results:
 
-### Pipeline Integration
+| Metric | Before | After |
+|---|---:|---:|
+| Chunks | 117 | 119 |
+| Maximum tokens | 344 | 251 |
+| Oversized chunks | 2 | 0 |
+| Token-limit compliance | 98.29% | 100% |
 
-Pending. The original extraction pipeline and index remain unchanged.
+All text preservation and unique ID validation checks passed.
 
-### Results
+#### Configurable experimental pipeline
 
-Pending retrieval and generation evaluation against the v2 reference configuration.
+Introduced a shared `config.py` to centralize model names, retrieval parameters, collection names and experimental file paths.
+
+Modified indexing, retrieval and evaluation scripts to support independent experimental configurations.
+
+The original baseline collection was preserved.
+
+Added indexing safeguards against:
+
+- Duplicate chunk IDs.
+- Oversized chunks.
+- Accidental modification of existing collections.
+
+### Experimental Configuration
+
+| Parameter | Baseline | Experiment 2A |
+|---|---|---|
+| Extraction | Raw text | Block-aware processed text |
+| Chunk size | 800 characters | 800 characters |
+| Chunk overlap | 120 characters | 120 characters |
+| Total chunks | 123 | 119 |
+| Embedding model | all-MiniLM-L6-v2 | Unchanged |
+| Distance metric | Cosine | Unchanged |
+| Retrieval k | 8 | 8 |
+| Generation model | openai/gpt-oss-20b | Unchanged |
+| System prompt | v2 | v2 |
+| Collection | report_chunks | report_chunks_processed |
+
+### Expected Improvements
+
+- Improved semantic coherence of prose chunks.
+- Higher relevant-page retrieval rankings.
+- Improved answer completeness.
+- Reduced extraction-induced ambiguity.
+- Prevention of silent embedding truncation.
+- Preservation of structured numerical and mathematical information.
+
+### Retrieval Evaluation
+
+Evaluated using the same 16 questions, with retrieval metrics calculated over the 14 answerable questions.
+
+| Metric | Baseline | Experiment 2A |
+|---|---:|---:|
+| Hit@4 | 92.86% | 92.86% |
+| Hit@8 | 100% | 92.86% |
+| MRR@8 | Approximately 0.73 | 0.6131 |
+| All@8 | — | 75.00% |
+
+Retrieval performance by question type:
+
+| Question type | Hit@4 | Hit@8 | MRR@8 |
+|---|---:|---:|---:|
+| Direct | 85.71% | 85.71% | 0.5000 |
+| Multi-passage | 100% | 100% | 0.7083 |
+| Table-number | 100% | 100% | 0.7500 |
+
+The processed collection produced lower measured Hit@8 and MRR@8 despite improved text readability.
+
+### Generation Evaluation
+
+Used the same generation model, v2 system prompt, retrieval k and evaluation questions.
+
+All 16 generation requests completed successfully without API errors or response truncation.
+
+| Metric | Baseline v2 | Experiment 2A |
+|---|---:|---:|
+| Fully correct | 7 | 8 |
+| Partially correct | 6 | 5 |
+| Failed answerable questions | 1 | 1 |
+| Strict accuracy | 50.00% | 57.14% |
+| Correct or partially correct | 92.86% | 92.86% |
+| Citation correctness | 61.54% | 64.29% |
+| Semantic refusal accuracy | 100% | 50% |
+| Standardized refusal compliance | 100% | 0% |
+
+Citation correctness was calculated over substantive responses to answerable questions.
+
+Generation accuracy improved slightly, but refusal reliability deteriorated.
+
+### Observed Improvements
+
+- Q5 reproduced conflicting source wording more faithfully, although the contradiction was not explicitly identified.
+- Q8 improved citation grounding for the inverse-MAE fusion equations.
+- Q11 included all three requested spectral index formulas.
+- Q13 retrieved its annotated relevant page at rank 4 instead of rank 5.
+- Q14 correctly identified the configuration with the lowest overall MAE.
+- Token-aware splitting prevented oversized chunks from reaching the embedding model.
+
+### Failure Analysis
+
+#### Incomplete retrieval ground truth
+
+Q2 failed the page-level retrieval metric because its annotated source page was absent from the top eight results.
+
+However, manual evaluation identified an alternative potentially valid source page among the retrieved results, and the generated answer was graded as correct.
+
+This suggests that incomplete source-page annotations may produce false negatives in retrieval evaluation.
+
+The original evaluation annotations were retained to preserve comparability. Actual answer-bearing chunk support requires further verification.
+
+#### Numerical and architectural misattribution
+
+Q9 associated an incorrect numerical delta with an ablation component and failed to identify conflicting narrative and tabular evidence.
+
+Q10 confused within-architecture improvements with cross-architecture comparisons.
+
+Q13 incorrectly attributed another architecture's parameter count and general training hyperparameters to the requested branch.
+
+Q14 confused numerical metrics despite correctly identifying the lowest overall MAE.
+
+These failures demonstrate that cleaner prose extraction alone does not resolve structured table interpretation problems.
+
+#### Incomplete multi-page retrieval
+
+Q10 and Q14 did not retrieve the conclusion page required for complete answers.
+
+Retrieving one relevant page does not guarantee sufficient evidence for every component of a question.
+
+#### Refusal failures
+
+Q15 incorrectly substituted a configured epoch count for an unavailable elapsed training duration.
+
+Q16 correctly expressed insufficient information but did not use the prescribed refusal phrase.
+
+The automated refusal detector failed to identify Q16's semantic refusal.
+
+Refusal correctness and refusal-format compliance should therefore be treated as separate evaluation dimensions.
+
+#### Citation failures
+
+Q11 generated a section number as a page citation.
+
+Other answers cited retrieved pages that did not fully support their associated claims.
+
+The presence of a citation does not establish factual grounding.
+
+### Key Findings
+
+1. Human-readable text quality does not necessarily correlate with semantic retrieval quality.
+
+2. Changes in extraction and preprocessing alter chunk boundaries and the surrounding context used to generate embeddings.
+
+3. Improved page-level retrieval rankings do not guarantee correct answer generation.
+
+4. Incomplete ground-truth annotations can distort measured retrieval performance.
+
+5. Cleaner prose alone is insufficient for reliable extraction of numerical relationships from tables.
+
+6. Automated phrase-based refusal detection cannot reliably identify semantic refusals.
+
+7. Retrieval metrics must be evaluated alongside answer accuracy, completeness, grounding and refusal reliability.
 
 ### Experiment Limitations
 
-- Table extraction has been manually validated only on the current report.
-- Continuation row reconstruction and prose preprocessing rely on heuristics.
-- This experiment combines several extraction and preprocessing changes; its aggregate results will not isolate the contribution of each transformation.
-- The evaluation dataset is small and has informed the optimization decisions.
+- Block-aware extraction and prose preprocessing were introduced together, preventing isolation of individual transformation effects.
+- Conditional token-aware splitting introduced an additional experimental variable.
+- Evaluation used only 14 answerable and two unanswerable questions.
+- Only one official generation batch per configuration was evaluated, so generation variability was not controlled.
+- Evaluation questions were previously used during prompt optimization.
+- Page-level retrieval metrics do not verify answer-bearing chunk retrieval.
+- Source-page annotations may be incomplete.
+- Heading and equation detection use document-specific heuristics.
+- Conditional splitting does not introduce additional overlap between newly created subchunks.
+- Structured tables and equations remain susceptible to extraction ambiguity.
 
 ### Conclusion
 
-Pending experimental evaluation.
+Experiment 2A produced mixed results.
+
+Block-aware preprocessing improved text readability and introduced useful safeguards against embedding truncation. Strict answer accuracy increased from 50% to 57.14%.
+
+However, measured retrieval performance declined, overall correct-or-partially-correct accuracy remained unchanged, and refusal reliability deteriorated.
+
+The results do not establish a consistent improvement over the original baseline.
+
+**Decision:** Retain the raw collection as the reference baseline and preserve Experiment 2A as an independent experimental configuration.
+
+### Next Experiment — Structured Table Serialization
+
+Integrate the previously implemented table extraction, continuation-row merging and row serialization utilities into the processed extraction pipeline.
+
+Evaluate whether explicit header-value associations reduce:
+
+- Incorrect numerical associations.
+- Architecture misattribution.
+- Metric confusion.
+- Incorrect interpretation of experimental comparisons.
+
+Keep the embedding model, generation model, prompt version and evaluation methodology unchanged.

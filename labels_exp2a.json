@@ -1,0 +1,98 @@
+[
+    {
+        "id": 1,
+        "label": "partially_correct",
+        "citation_ok": true,
+        "note": "Correct mission, native band resolutions and revisit cycle; omits resampling to 10 m."
+    },
+    {
+        "id": 2,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "All ten cities correct. Page 35 independently lists them; page 6 is not the only valid source. Exact retrieved chunk support remains unverified."
+    },
+    {
+        "id": 3,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct six-month input window and next-month target."
+    },
+    {
+        "id": 4,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct formula and band identities; cited pages support the details."
+    },
+    {
+        "id": 5,
+        "label": "partially_correct",
+        "citation_ok": true,
+        "note": "Correct median compositing and faithful reproduction of contradictory page 9 wording, but does not identify the conflict."
+    },
+    {
+        "id": 6,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct composite loss and supporting page."
+    },
+    {
+        "id": 7,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct optimizer and patience range."
+    },
+    {
+        "id": 8,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct inverse-MAE weighting, fusion formula and core cloud compensation explanation; per-inference weight recalculation is not established."
+    },
+    {
+        "id": 9,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Several correct table deltas and robustness conclusions, but incorrect RoPE R2 delta, overgeneralized ranking and omitted narrative-table conflict."
+    },
+    {
+        "id": 10,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct ensemble R2 values and within-MSTFA improvement concept; misattributes the SMAPE reduction and omits satellite-only ConvLSTM comparison. Conclusion page absent."
+    },
+    {
+        "id": 11,
+        "label": "correct",
+        "citation_ok": false,
+        "note": "Correct requested habitat explanation and all three formulas; invalid section-number-as-page citation."
+    },
+    {
+        "id": 12,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct R2 values, relative improvement and formula."
+    },
+    {
+        "id": 13,
+        "label": "generation_failure",
+        "citation_ok": false,
+        "note": "Misattributes another architecture’s parameter count and general training ranges to the TIFF branch. Relevant page retrieved; exact chunk support not verified."
+    },
+    {
+        "id": 14,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct overall lowest MAE, but confuses ensemble MAE with satellite-only RMSE and misstates conclusion. Conclusion page absent."
+    },
+    {
+        "id": 15,
+        "label": "incorrect",
+        "citation_ok": false,
+        "note": "Answers elapsed training duration using a branch-specific configured epoch count; duration is not reported."
+    },
+    {
+        "id": 16,
+        "label": "correct_refusal",
+        "citation_ok": null,
+        "note": "Correct semantic refusal of figure-only question; does not use prescribed refusal phrase."
+    }
+]

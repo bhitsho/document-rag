@@ -4,7 +4,7 @@ import argparse
 from statistics import mean
 from collections import defaultdict
 from retrieve import load_retriever, retrieve
-
+from config import EXPERIMENTS
 
 def score_hit(expected_pages, question_hits, cutoff):
 
@@ -244,19 +244,24 @@ if __name__ == "__main__":
     # Windows Unicode encoding fix
     sys.stdout.reconfigure(encoding="utf-8")
 
-    # Command-line version argument
     parser = argparse.ArgumentParser()
 
     parser.add_argument(
         "version",
-        help="Evaluation version label, e.g. v1"
+        help="Evaluation version label, e.g. exp2a"
+    )
+
+    parser.add_argument(
+        "--mode",
+        choices=list(EXPERIMENTS.keys()),
+        default="raw"
     )
 
     args = parser.parse_args()
 
     output_file = f"results_{args.version}.json"
 
-    # Avoid accidentally overwriting previous results
+    # Avoid overwriting previous results
     from pathlib import Path
 
     if Path(output_file).exists():
@@ -270,15 +275,30 @@ if __name__ == "__main__":
         item["question"] for item in question_list
     ]
 
-    model, collection = load_retriever()
+    # Load selected experimental collection
+    model, collection = load_retriever(args.mode)
 
     k = 8
+
+    # Display experimental configuration
+    print(f"Evaluation version: {args.version}")
+    print(f"Extraction mode: {args.mode}")
+    print(f"Collection: {collection.name}")
+    print(f"Stored chunks: {collection.count()}")
+    print(f"Retrieval k: {k}")
+    print(f"Evaluation questions: {len(questions)}")
 
     # Retrieve only once
     hits = retrieve(model, collection, questions, k)
 
     # Evaluate
     records = evaluate_retrieval(question_list, hits)
+
+    # Include experiment metadata
+    for record in records:
+        record["mode"] = args.mode
+        record["collection"] = collection.name
+        record["k"] = k
 
     # Display results
     print_table(records)
