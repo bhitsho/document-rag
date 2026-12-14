@@ -37,3 +37,18 @@ def is_heading_block(block: dict) -> bool:
                 sizes.append(span["size"])
 
     return bool(sizes) and all(size >= 14 for size in sizes)
+
+def get_table_index(block_bbox: tuple,table_bboxes: list[tuple]) -> int | None:
+
+    block_rect = pymupdf.Rect(block_bbox)
+    
+    for i, box in enumerate(table_bboxes):
+        table_rect = pymupdf.Rect(box)
+    
+        if block_rect.intersects(table_rect):
+            return i
+    
+    return None
+
+
+

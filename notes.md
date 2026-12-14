@@ -513,15 +513,282 @@ The results do not establish a consistent improvement over the original baseline
 
 **Decision:** Retain the raw collection as the reference baseline and preserve Experiment 2A as an independent experimental configuration.
 
-### Next Experiment — Structured Table Serialization
+## 12. Experiment 2B — Structured Table Serialization
 
-Integrate the previously implemented table extraction, continuation-row merging and row serialization utilities into the processed extraction pipeline.
+### Objective
 
-Evaluate whether explicit header-value associations reduce:
+Evaluate whether representing PDF tables as explicit header-value pairs improves numerical grounding, architecture identification and answer accuracy.
 
-- Incorrect numerical associations.
-- Architecture misattribution.
-- Metric confusion.
-- Incorrect interpretation of experimental comparisons.
+### Hypothesis
 
-Keep the embedding model, generation model, prompt version and evaluation methodology unchanged.
+Raw PDF table extraction often separates numerical values from their corresponding row and column labels.
+
+Structured serialization may reduce ambiguity by explicitly associating each value with its metric, architecture or hyperparameter.
+
+### Implementation
+
+Reused the previously implemented table-processing utilities:
+
+- PyMuPDF table detection.
+- Continuation-row merging.
+- Header-value serialization.
+
+Implemented `get_table_index()` to associate extracted text blocks with detected tables using bounding-box intersection.
+
+Extended `extract_processed_page()` with an optional `serialize_tables` parameter.
+
+The updated extraction pipeline:
+
+- Preserves existing Experiment 2A behaviour when serialization is disabled.
+- Identifies blocks belonging to detected tables.
+- Serializes each table once.
+- Prevents duplication of raw and serialized table content.
+- Preserves original table blocks when serialization produces empty text.
+- Preserves headings, equations and non-table prose.
+
+Registered the `serialized` experimental configuration in `config.py`.
+
+Integrated conditional token-aware splitting and validation directly into `chunk.py`, eliminating the separate token-correction step.
+
+### Extraction Validation
+
+| Metric | Result |
+|---|---:|
+| Total report pages | 45 |
+| Detected tables | 12 |
+| Pages containing tables | 11 |
+| Unchanged non-table pages | 34 |
+| Non-table page preservation | 100% |
+
+Page 22 was manually inspected to verify correct architecture-hyperparameter associations, continuation-row merging, caption preservation and absence of duplicate table content.
+
+### Experimental Configuration
+
+Experiment 2A served as the direct experimental control.
+
+| Parameter | Experiment 2A | Experiment 2B |
+|---|---|---|
+| Block-aware extraction | Enabled | Enabled |
+| Prose preprocessing | Enabled | Enabled |
+| Table serialization | Disabled | Enabled |
+| Chunk size | 800 characters | 800 characters |
+| Chunk overlap | 120 characters | 120 characters |
+| Conditional token splitting | Enabled | Enabled |
+| Embedding model | all-MiniLM-L6-v2 | Unchanged |
+| Distance metric | Cosine | Unchanged |
+| Generation model | openai/gpt-oss-20b | Unchanged |
+| System prompt | v2 | v2 |
+| Retrieval k | 8 | 8 |
+| Collection | report_chunks_processed | report_chunks_serialized |
+
+### Expected Improvements
+
+- Correct numerical row-column associations.
+- Reduced architecture misattribution.
+- Improved interpretation of model comparison tables.
+- Improved extraction of training hyperparameters.
+- Reduced confusion between evaluation metrics.
+
+Primary target questions: Q9, Q10, Q13 and Q14.
+
+### Chunking and Indexing Results
+
+| Metric | Experiment 2A | Experiment 2B |
+|---|---:|---:|
+| Initial chunks | 117 | 119 |
+| Final chunks | 119 | 122 |
+| Oversized chunks before splitting | 2 | 3 |
+| Maximum tokens before splitting | 344 | 378 |
+| Maximum tokens after splitting | 251 | 253 |
+| Oversized chunks after splitting | 0 | 0 |
+| Token-limit compliance | 100% | 100% |
+
+Experiment 2B final chunk statistics:
+
+- Mean token count: 142.13.
+- Minimum character length: 138.
+- Mean character length: 638.58.
+- Maximum character length: 800.
+- Chunks below 200 characters: 7 (5.74%).
+
+All unique ID, token-limit and text preservation checks passed.
+
+Successfully indexed all 122 chunks in an independent Chroma collection.
+
+### Retrieval Evaluation
+
+| Metric | Raw baseline | Experiment 2A | Experiment 2B |
+|---|---:|---:|---:|
+| Hit@4 | 92.86% | 92.86% | 92.86% |
+| Hit@8 | 100% | 92.86% | 92.86% |
+| MRR@8 | Approximately 0.73 | 0.6131 | 0.5774 |
+| All@8 | — | 75% | 75% |
+
+Performance by question type:
+
+| Question type | Exp 2A MRR@8 | Exp 2B MRR@8 |
+|---|---:|---:|
+| Direct | 0.5000 | 0.4762 |
+| Multi-passage | 0.7083 | 0.7500 |
+| Table-number | 0.7500 | 0.5833 |
+
+Relative to Experiment 2A:
+
+- Two questions improved their first relevant page ranking.
+- Three questions regressed.
+- Nine questions remained unchanged.
+- Overall MRR decreased by approximately 5.82%.
+
+Table-number questions experienced the largest ranking regression despite being the primary target of the experiment.
+
+### Generation Evaluation
+
+All 16 API requests completed without exceptions. However, one response terminated with `finish_reason="length"`.
+
+| Metric | Raw v2 | Experiment 2A | Experiment 2B |
+|---|---:|---:|---:|
+| Fully correct | 7 | 8 | 9 |
+| Partially correct | 6 | 5 | 4 |
+| Failed answerable questions | 1 | 1 | 1 |
+| Strict accuracy | 50% | 57.14% | 64.29% |
+| Correct or partially correct | 92.86% | 92.86% | 92.86% |
+| Citation correctness | 61.54% | 64.29% | 64.29% |
+| Semantic refusal accuracy | 100% | 50% | 50% |
+| Standardized refusal compliance | 100% | 0% | 0% |
+| Truncated responses | 0 | 0 | 1 |
+
+Citation correctness was evaluated using page-level support among substantive responses to answerable questions.
+
+### Observed Improvements
+
+- Q1 included the previously omitted image resampling information.
+- Q10 retrieved its first annotated relevant page at a higher rank.
+- Q9 correctly extracted several ablation metric values.
+- Q15 correctly distinguished elapsed training duration from configured training epochs.
+- Structured table content became more interpretable.
+- The integrated token-aware safeguard successfully prevented embedding truncation.
+
+### Primary Target Question Evaluation
+
+| Question | Experiment 2A | Experiment 2B |
+|---|---|---|
+| Q9 | Partially correct | Partially correct |
+| Q10 | Partially correct | Partially correct |
+| Q13 | Generation failure | Generation failure |
+| Q14 | Partially correct | Partially correct |
+
+None of the four primary target questions improved their categorical evaluation grade.
+
+### Failure Analysis
+
+#### Incomplete table evidence — Q9
+
+The model correctly extracted several numerical deltas but omitted important ablation components, failed to identify conflicting narrative and tabular evidence, and generalized individual metric rankings to overall component importance.
+
+Serialized table rows may have been distributed across multiple chunks, resulting in incomplete evidence retrieval.
+
+This explanation requires inspection of the actual retrieved chunks.
+
+#### Experimental context confusion — Q10
+
+The model correctly extracted several MSTFA performance metrics but confused experimental configurations and incorrectly attributed another architecture's fusion mechanism to MSTFA.
+
+The conclusion page remained absent from the retrieved context.
+
+Explicit numerical labels alone were insufficient to eliminate architecture-level ambiguity.
+
+#### Architecture misattribution — Q13
+
+Despite structured serialization of the MSTFA hyperparameter table, the model continued to associate another architecture's parameter count with the requested TIFF branch.
+
+Potential contributing factors include:
+
+- Terminology mismatch between the question and table.
+- Incomplete answer-bearing chunk retrieval.
+- Missing architectural context.
+- Distractor chunks from competing architectures.
+
+Table serialization alone did not resolve this persistent failure.
+
+#### Generation truncation — Q14
+
+The model correctly identified the lowest MAE but terminated before addressing the conclusion.
+
+The API returned `finish_reason="length"` without raising an exception.
+
+The original response was retained and graded partially correct to avoid selectively replacing unsuccessful experimental outputs.
+
+API request success and generation completeness should be evaluated separately.
+
+#### Refusal reliability — Q15 and Q16
+
+Q15 correctly refused to provide unavailable training duration information but did not use the standardized refusal phrase.
+
+Q16 incorrectly generalized observations across cities into a city-specific interpretation of a figure.
+
+Q16 retrieved the same page sequence as Experiment 2A, where it had correctly refused.
+
+This demonstrates the importance of accounting for generation variability when comparing experimental configurations.
+
+### Key Findings
+
+1. Explicit header-value associations improve structural clarity but do not guarantee correct semantic retrieval or answer generation.
+
+2. Table serialization changes text length, chunk boundaries and embedding representations.
+
+3. Page-level retrieval success does not establish that complete table rows were retrieved.
+
+4. Numerical grounding failures can persist even when the underlying table representation is improved.
+
+5. Measured retrieval rankings declined while strict answer accuracy increased across the experiments.
+
+6. Improvements in aggregate accuracy do not necessarily imply improvements in the targeted failure categories.
+
+7. Generation completion status must be monitored independently of API errors.
+
+8. Structure-aware chunking may be necessary to preserve semantic relationships established during serialization.
+
+### Experiment Limitations
+
+- Fixed-size character chunking can fragment serialized table rows.
+- Conditional token splitting may introduce additional boundaries without overlap.
+- Table serialization changes chunk contents and boundaries, preventing complete isolation of representation effects.
+- Bounding-box intersection may misclassify mixed-content text blocks.
+- Serialization assumes a single header row and consistent column associations.
+- Page-level evaluation does not establish exact chunk-level grounding.
+- Source-page annotations remain potentially incomplete.
+- Only one official generation batch was evaluated per configuration.
+- The evaluation dataset is small and was previously used for prompt optimization.
+- Q14's truncated response introduces additional generation-level variability.
+
+### Conclusion
+
+Experiment 2B produced mixed results.
+
+Strict answer accuracy increased from 57.14% to 64.29% relative to Experiment 2A. However, correct-or-partially-correct accuracy, citation correctness and semantic refusal accuracy remained unchanged.
+
+Measured MRR declined from 0.6131 to 0.5774.
+
+None of the four targeted table-dependent questions improved their categorical evaluation grade.
+
+Therefore, structured table serialization has not demonstrated a conclusive improvement in numerical grounding.
+
+### Experimental Decision
+
+Preserve all three experimental collections.
+
+Retain the original raw collection as the reference baseline.
+
+Use serialized extraction as the starting configuration for the next structure-aware chunking experiment because it provides explicit semantic units that can potentially be preserved during chunk construction.
+
+This decision is based on the suitability of the representation for further experimentation, rather than established superiority.
+
+### Next Experiment — Section-aware and Structure-aware Chunking
+
+Investigate chunk construction that preserves:
+
+- Complete paragraphs.
+- Section headings and architectural context.
+- Complete serialized table rows.
+- Equations.
+- Embedding token limits.

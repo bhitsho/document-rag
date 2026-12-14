@@ -1,0 +1,98 @@
+[
+    {
+        "id": 1,
+        "label": "correct",
+        "citation_ok": false,
+        "note": "Complete requested answer including resampling; page 4 does not establish the two named satellites (page 6 does)."
+    },
+    {
+        "id": 2,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "All ten cities correct; page 35 is an alternate valid source. Exact chunk support unverified."
+    },
+    {
+        "id": 3,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct window and target, both supported on page 9."
+    },
+    {
+        "id": 4,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct formula and band identities."
+    },
+    {
+        "id": 5,
+        "label": "partially_correct",
+        "citation_ok": true,
+        "note": "Correct median compositing; repeats contradictory wording without flagging the conflict."
+    },
+    {
+        "id": 6,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct composite loss."
+    },
+    {
+        "id": 7,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct optimizer and patience range."
+    },
+    {
+        "id": 8,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct inverse MAE weighting and intended compensation; runtime recalculation not established."
+    },
+    {
+        "id": 9,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct selected table deltas, but incomplete rankings, wrong generalization across metrics, omitted RoPE evidence and narrative/table conflict."
+    },
+    {
+        "id": 10,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct within-MSTFA gains but confuses satellite-only and ensemble comparison, misattributes hybrid fusion and omits essential conclusion."
+    },
+    {
+        "id": 11,
+        "label": "correct",
+        "citation_ok": false,
+        "note": "All requested formulas and ecological relationships correct; extra details about abandoned containers and cooler temperatures not explicitly supported by cited pages."
+    },
+    {
+        "id": 12,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct R2 values, improvement and formula."
+    },
+    {
+        "id": 13,
+        "label": "generation_failure",
+        "citation_ok": false,
+        "note": "Misattributes CompactLSTM parameters to MSTFA; branch-specific settings absent from answer. Exact retrieved chunk support unverified."
+    },
+    {
+        "id": 14,
+        "label": "partially_correct",
+        "citation_ok": true,
+        "note": "Correct lowest MAE supported by page 41; missing conclusion comparison and response truncated (finish_reason length)."
+    },
+    {
+        "id": 15,
+        "label": "correct_refusal",
+        "citation_ok": null,
+        "note": "Correct semantic refusal of elapsed duration; prescribed phrase absent."
+    },
+    {
+        "id": 16,
+        "label": "incorrect",
+        "citation_ok": false,
+        "note": "General heatmap observations presented as specific to Lucknow without text evidence."
+    }
+]
