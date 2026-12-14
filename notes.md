@@ -334,9 +334,37 @@ retrieval and generation for table-dependent questions.
 
 Retrieval and generation evaluation is pending.
 
-### Equation Handling
+### Token-aware Chunking Safeguard
 
-Pending implementation and validation.
+Processed extraction initially generated 117 chunks.
+
+Token verification identified two oversized chunks:
+
+- Chunk 98 (page 40): 344 tokens.
+- Chunk 103 (page 41): 315 tokens.
+
+Both contained dense numerical tables.
+
+Implementation:
+- Dynamically account for special-token overhead.
+- Use tokenizer offset mappings.
+- Prefer newline and whitespace splitting boundaries.
+- Recursively split oversized chunks.
+- Preserve original text and page metadata.
+- Reassign unique chunk IDs.
+
+Results:
+- Total chunks: 119.
+- Maximum token count: 251.
+- Oversized chunks: 0.
+- Duplicate IDs: 0.
+- Text preservation validation passed.
+
+Limitations:
+- No additional overlap between subchunks.
+- Fallback boundaries may split words or numerical values.
+- Conditional splitting introduces an additional
+  variable into Experiment 2A.
 
 ### Pipeline Integration
 
