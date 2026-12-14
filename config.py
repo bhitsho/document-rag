@@ -1,0 +1,22 @@
+EMBED_MODEL_NAME = "all-MiniLM-L6-v2"
+GEN_MODEL_NAME = "openai/gpt-oss-20b"
+
+DB_PATH = "./chroma_db"
+
+CHUNK_SIZE = 800
+CHUNK_OVERLAP = 120
+
+DEFAULT_K = 8
+
+EXPERIMENTS = {
+    "raw": {
+        "pages_file": "extracted_pages.json",
+        "chunks_file": "chunks.json",
+        "collection_name": "report_chunks"
+    },
+    "processed": {
+        "pages_file": "extracted_pages_processed.json",
+        "chunks_file": "chunks_processed_safe.json",
+        "collection_name": "report_chunks_processed"
+    }
+}

@@ -1,15 +1,21 @@
-from sentence_transformers import SentenceTransformer
+import argparse
 import chromadb
-import os
-from dotenv import load_dotenv
 
-load_dotenv()
-EMBED_MODEL_NAME=os.getenv("EMBED_MODEL_NAME")
-COLLECTION_NAME=os.getenv("COLLECTION_NAME")
-DB_PATH=os.getenv("DB_PATH")
+from sentence_transformers import SentenceTransformer
+from config import (
+    EMBED_MODEL_NAME,
+    DB_PATH,
+    EXPERIMENTS,
+    DEFAULT_K
+)
 
 
-def load_retriever():
+def load_retriever(mode="raw"):
+
+    if mode not in EXPERIMENTS:
+        raise ValueError(f"Invalid experiment mode: {mode}")
+
+    collection_name = EXPERIMENTS[mode]["collection_name"]
 
     model = SentenceTransformer(EMBED_MODEL_NAME)
 
@@ -18,7 +24,7 @@ def load_retriever():
     )
 
     collection = client.get_collection(
-        name=COLLECTION_NAME,
+        name=collection_name,
         embedding_function=None
     )
 
@@ -37,7 +43,8 @@ def retrieve(model, collection, questions, k=4):
         n_results=k,
         include=["documents", "metadatas", "distances"]
     )
-    #distance = 1 minus cosine similarity
+
+    # Distance = 1 minus cosine similarity
 
     hits = []
 
@@ -68,10 +75,61 @@ def retrieve(model, collection, questions, k=4):
     return hits
 
 
+def main():
+
+    parser = argparse.ArgumentParser()
+
+    parser.add_argument(
+        "--mode",
+        choices=list(EXPERIMENTS.keys()),
+        default="raw"
+    )
+
+    parser.add_argument(
+        "--k",
+        type=int,
+        default=DEFAULT_K
+    )
+
+    args = parser.parse_args()
+
+    if args.k <= 0:
+        parser.error("k must be greater than zero")
+
+    model, collection = load_retriever(args.mode)
+
+    print(f"Extraction mode: {args.mode}")
+    print(f"Collection: {collection.name}")
+    print(f"Stored chunks: {collection.count()}")
+    print(f"Retrieval k: {args.k}")
+
+    questions = [
+        "Which satellite mission supplies the imagery, and what are its resolution and revisit cycle?",
+        "Which ten cities were studied?"
+    ]
+
+    results = retrieve(
+        model,
+        collection,
+        questions,
+        k=args.k
+    )
+
+    for question, hits in zip(questions, results):
+
+        print(f"\nQuestion: {question}")
+
+        for hit in hits:
+
+            print(
+                f"\nRank: {hit['rank']} | "
+                f"Chunk: {hit['id']} | "
+                f"Page: {hit['page']} | "
+                f"Distance: {hit['distance']:.4f}"
+            )
+
+            print(hit["text"])
+
+
 if __name__ == "__main__":
-
-    model, collection = load_retriever()
-
-    questions = ["Which satellite mission supplies the imagery, and what are its resolution and revisit cycle?", "Which ten cities were studied?"]
-
-    results = retrieve(model, collection, questions, k=3)
+    main()
