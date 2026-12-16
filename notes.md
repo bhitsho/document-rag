@@ -969,3 +969,244 @@ Conclude custom document-processing experiments and transition to LlamaIndex.
 - Parent-child retrieval.
 - Hybrid retrieval and reranking.
 - Comparative evaluation against the custom RAG implementation.
+
+## 14. Experiment 3A — Sentence-Aware Chunking Using LlamaIndex
+
+### Objective
+
+Evaluate whether sentence-aware, token-based chunking improves retrieval
+and answer generation compared to fixed-character chunking.
+
+### Implementation
+
+- Introduced LlamaIndex Core without replacing the existing retrieval,
+  indexing, embedding or generation pipeline.
+- Represented each extracted page as a LlamaIndex Document.
+- Assigned document IDs and retained page numbers as metadata.
+- Used SentenceSplitter to generate TextNodes.
+- Configured SentenceSplitter with the tokenizer of all-MiniLM-L6-v2.
+- Converted TextNodes into our existing chunk dictionary format to
+  maintain compatibility with the existing indexing pipeline.
+- Implemented validation for sequential IDs, empty chunks, page
+  coverage and embedding token limits.
+
+### Experimental Configuration
+
+- Extraction: Experiment 2C (repaired tables)
+- Input: extracted_pages_repaired.json
+- Chunking: LlamaIndex SentenceSplitter
+- Chunk size: 180 tokens
+- Chunk overlap: 30 tokens
+- Embedding model: all-MiniLM-L6-v2
+- Maximum embedding sequence length: 256 tokens
+- Collection: report_chunks_sentence
+- Retrieval k: 8
+- Generation model: openai/gpt-oss-20b
+- Prompt version: v2
+- Evaluation questions: 16
+
+### Chunking Statistics
+
+| Metric | Value |
+|--------|------:|
+| Documents | 45 |
+| Total chunks | 119 |
+| Minimum tokens | 25 |
+| Maximum tokens | 179 |
+| Mean tokens | 136.29 |
+| Oversized chunks | 0 |
+| Minimum characters | 119 |
+| Maximum characters | 1037 |
+| Mean characters | 608.67 |
+| Chunks below 200 characters | 4 |
+| Percentage of short chunks | 3.36% |
+
+All validation checks passed.
+
+### Observations During Chunking
+
+- SentenceSplitter preferentially preserves natural text boundaries,
+  resulting in variable-length chunks.
+- Chunk size represents a maximum token budget rather than a target
+  that every chunk must reach.
+- Document metadata is automatically inherited by generated nodes.
+- Nodes maintain a reference to their source document.
+- Initial testing with the default tokenizer and a chunk size of
+  100 tokens split numerical values and table captions.
+- Using the MiniLM tokenizer with a chunk size of 180 tokens and an
+  overlap of 30 tokens preserved the complete hyperparameter table
+  on page 22.
+- Sentence-aware chunking does not guarantee preservation of tables
+  or numerical values in every case.
+- Equations remain garbled because chunking does not repair
+  extraction errors.
+- Sections spanning multiple pages remain separated.
+
+### Retrieval Evaluation
+
+| Metric | Exp 2A | Exp 2B | Exp 2C | Exp 3A |
+|--------|-------:|-------:|-------:|-------:|
+| Total chunks | 119 | 122 | 124 | 119 |
+| Hit@4 | 92.86% | 92.86% | 85.71% | 100.00% |
+| Hit@8 | 92.86% | 92.86% | 92.86% | 100.00% |
+| All@8 | 75.00% | 75.00% | 75.00% | 75.00% |
+| MRR@8 | 0.6131 | 0.5774 | 0.5340 | 0.7976 |
+| Direct MRR@8 | 0.5000 | 0.4762 | 0.4762 | 0.8333 |
+| Multi-passage MRR@8 | 0.7083 | 0.7500 | 0.6875 | 0.7083 |
+| Table MRR@8 | 0.7500 | 0.5833 | 0.4643 | 0.8333 |
+
+Compared to Experiment 2C:
+
+- Hit@4 improved by 14.29 percentage points.
+- Hit@8 improved by 7.14 percentage points.
+- MRR@8 improved by approximately 49.36% relative.
+- Table MRR@8 improved by approximately 79.47% relative.
+- Seven questions improved in retrieval rank, six remained unchanged,
+  and one regressed.
+- Q2's expected page was retrieved at rank 1 after consistently being
+  missed in previous experiments.
+- Q13 improved from rank 4 to rank 1.
+- Q14 improved from rank 7 to rank 2.
+- Q10 continued to miss page 42.
+- Multi-passage All@8 remained unchanged at 75%.
+
+### Generation Evaluation
+
+| Metric | Result |
+|--------|-------:|
+| Fully correct answers | 7/14 |
+| Partially correct answers | 6/14 |
+| Failed answers | 1/14 |
+| Strict answer accuracy | 50.00% |
+| Correct or partially correct | 92.86% |
+| Citation accuracy | 50.00% |
+| Correct semantic refusals | 2/2 |
+| Refusals detected programmatically | 1/2 |
+| API errors | 0 |
+| Truncated responses | 0 |
+
+Despite achieving the strongest retrieval results so far,
+Experiment 3A did not improve strict generation accuracy.
+
+### Failure Analysis
+
+#### Q13 — Incomplete Supporting Evidence
+
+Page 22 contains the correct hyperparameter configuration for
+WavePyramid + PAConvLSTM + RoPE Transformer.
+
+However, page 21 establishes that this configuration corresponds
+to MSTFA's TIFF branch.
+
+Page 22 was retrieved at rank 1, but page 21 was absent from the
+retrieved context. The model consequently refused the question.
+
+This demonstrates that retrieving the annotated answer page does
+not necessarily provide all information required to establish
+the relationship between a question and its answer.
+
+The existing generation_failure label is retained for comparison
+with earlier experiments, but incomplete evidence retrieval is
+the likely underlying failure mode.
+
+#### Q9 — Conflicting Evidence and Numerical Interpretation
+
+The model correctly extracted several numerical values but
+incorrectly ranked Liquid SSM GRU as the most important component.
+
+Both DCG and MoE Linear have larger RMSE increases in Table 5.2.
+
+The response also failed to acknowledge discrepancies between the
+ablation table and the narrative analysis.
+
+#### Q10 — Missing Multi-Passage Context
+
+Page 41 was retrieved, but page 42 containing the conclusion
+was missing.
+
+The model correctly reported improvements between MSTFA's
+satellite-only and ensemble configurations but failed to establish
+the requested comparison with Lightweight ConvLSTM.
+
+It also introduced an unsupported claim of statistical significance.
+
+#### Q11 — Page-Level Hits Do Not Guarantee Complete Evidence
+
+Page 8 was retrieved, but the generated response omitted the
+NDWI and NDSI formulas.
+
+Further chunk-level inspection is required to determine whether
+the formulas were absent from the retrieved chunks, garbled
+during extraction, or overlooked during generation.
+
+#### Q14 — Correct Partial Answer
+
+The model correctly identified the satellite-only Lightweight
+ConvLSTM as having the lowest MAE of 221.839.
+
+However, page 42 was not retrieved, preventing a comparison
+with the conclusion.
+
+The model explicitly identified the missing information instead
+of inventing a comparison.
+
+#### Citation Errors
+
+Q3 and Q5 used section identifiers as page citations.
+
+Examples:
+- [page 3.5.1]
+- [page 3.3]
+
+This indicates a need for explicit citation validation.
+
+#### Refusal Detection
+
+Both unanswerable questions were correctly refused semantically.
+
+However, Q16 was not detected as a refusal by the existing
+programmatic refusal check because it did not use the prescribed
+refusal phrase.
+
+This demonstrates the limitation of phrase-based refusal detection.
+
+### Limitations of the Evaluation
+
+- Retrieval evaluation is based on expected page numbers rather
+  than exact answer-bearing chunks.
+- The evaluation contains only 14 answerable questions and
+  2 unanswerable questions.
+- The tokenizer, chunk size, overlap and splitting strategy changed
+  together; their individual contributions were not isolated.
+- Generation results are based on one run per experimental
+  configuration and may be affected by model variability.
+- Citation judgments were checked against the original report,
+  but exact chunk-level grounding was not fully verified.
+
+### Conclusion
+
+Sentence-aware, token-based chunking produced the strongest
+retrieval performance so far without requiring changes to
+the embedding model, vector database or retrieval algorithm.
+
+However, improved page-level retrieval did not translate into
+improved generation accuracy.
+
+The principal remaining limitations include incomplete supporting
+context, multi-passage retrieval failures, conflicting evidence,
+equation extraction errors and invalid citations.
+
+Future improvements should focus on retrieving complete supporting
+evidence rather than solely improving retrieval ranks.
+
+### Next Experiment
+
+Experiment 3B — Adjacent-Page Context Expansion
+
+Investigate whether expanding retrieved context to include
+adjacent pages improves answer completeness and numerical
+grounding, particularly for Q13, Q10 and Q14.
+
+Maintain the existing embedding model, index, primary retrieval
+configuration and generation prompt to isolate the effect
+of context expansion.

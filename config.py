@@ -8,6 +8,10 @@ CHUNK_OVERLAP = 120
 
 DEFAULT_K = 8
 
+#for llamaindex-based sentence aware chunking
+SENTENCE_CHUNK_SIZE = 180
+SENTENCE_CHUNK_OVERLAP = 30
+
 EXPERIMENTS = {
     "raw": {
         "pages_file": "extracted_pages.json",
@@ -28,5 +32,10 @@ EXPERIMENTS = {
     "pages_file": "extracted_pages_repaired.json",
     "chunks_file": "chunks_repaired_safe.json",
     "collection_name": "report_chunks_repaired"
+    },
+    "sentence": {
+    "pages_file": "extracted_pages_repaired.json",
+    "chunks_file": "chunks_sentence_safe.json",
+    "collection_name": "report_chunks_sentence"
     }
 }
