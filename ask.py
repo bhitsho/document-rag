@@ -257,6 +257,37 @@ def retrieve_hierarchical(
     return question_hits, context_hits
 
 
+def retrieve_flat(questions, args):
+    """Run a flat retrieval strategy and return hits and collection name."""
+
+    if args.strategy == "dense":
+        model, collection = load_retriever(args.mode)
+        return retrieve(model, collection, questions, args.k), collection.name
+
+    if args.strategy == "sparse":
+        from retrieve_sparse import load_sparse_retriever, retrieve_sparse
+
+        bm25, chunks = load_sparse_retriever(
+            EXPERIMENTS["sentence"]["chunks_file"]
+        )
+        hits = retrieve_sparse(bm25, chunks, questions, k=args.k)
+        return hits, None
+
+    if args.strategy == "hybrid":
+        from retrieve_hybrid import load_hybrid_retriever, retrieve_hybrid
+
+        model, collection, bm25, chunks = load_hybrid_retriever()
+        hits = retrieve_hybrid(
+            model, collection, bm25, chunks, questions,
+            k=args.k,
+            candidate_k=args.candidate_k,
+            rrf_constant=args.rrf_constant
+        )
+        return hits, collection.name
+
+    raise ValueError(f"Unsupported retrieval strategy: {args.strategy}")
+
+
 if __name__ == "__main__":
 
     sys.stdout.reconfigure(encoding="utf-8")
@@ -331,6 +362,27 @@ if __name__ == "__main__":
     )
 
 
+    parser.add_argument(
+        "--strategy",
+        choices=["dense", "sparse", "hybrid"],
+        default="dense",
+        help="Retrieval strategy used for answer generation"
+    )
+
+    parser.add_argument(
+        "--candidate-k",
+        type=int,
+        default=20,
+        help="Candidates retrieved by each branch during hybrid retrieval"
+    )
+
+    parser.add_argument(
+        "--rrf-constant",
+        type=int,
+        default=60,
+        help="Reciprocal Rank Fusion smoothing constant"
+    )
+
     args = parser.parse_args()
 
     # Argument validation
@@ -369,6 +421,27 @@ if __name__ == "__main__":
                 "with hierarchical retrieval in this experiment"
             )
 
+
+    if args.strategy != "dense":
+
+        if args.no_context:
+            parser.error("--strategy requires context retrieval")
+
+        if args.mode != "sentence":
+            parser.error("Sparse and hybrid retrieval currently require --mode sentence")
+
+        if args.expand_parents or args.adjacent_radius:
+            parser.error(
+                "Manual expansion cannot be combined with sparse or hybrid "
+                "retrieval in this experiment"
+            )
+
+    if args.strategy == "hybrid":
+        if args.candidate_k < args.k:
+            parser.error("--candidate-k must be greater than or equal to --k")
+
+        if args.rrf_constant <= 0:
+            parser.error("--rrf-constant must be greater than zero")
 
     page_lookup = None
 
@@ -421,14 +494,7 @@ if __name__ == "__main__":
 
             else:
 
-                model, collection = load_retriever(args.mode)
-
-                hits = retrieve(
-                    model,
-                    collection,
-                    [question],
-                    args.k
-                )
+                hits, _ = retrieve_flat([question], args)
 
                 question_hits = hits[0]
                 context_hits = question_hits
@@ -517,16 +583,7 @@ if __name__ == "__main__":
 
             else:
 
-                model, collection = load_retriever(args.mode)
-
-                collection_name = collection.name
-
-                hits = retrieve(
-                    model,
-                    collection,
-                    questions,
-                    args.k
-                )
+                hits, collection_name = retrieve_flat(questions, args)
 
 
         results = []
@@ -565,6 +622,25 @@ if __name__ == "__main__":
                 "retrieval_scores": [],
                 "context_scores": [],
                 "merged_parent_pages": [],
+                "strategy": (
+                    None if args.no_context else
+                    "auto_merge" if args.mode == "hierarchical" else args.strategy
+                ),
+                "candidate_k": (
+                    args.candidate_k
+                    if args.strategy == "hybrid" and not args.no_context
+                    else None
+                ),
+                "rrf_constant": (
+                    args.rrf_constant
+                    if args.strategy == "hybrid" and not args.no_context
+                    else None
+                ),
+                "retrieved_ids": [],
+                "dense_ranks": [],
+                "sparse_ranks": [],
+                "bm25_scores": [],
+                "rrf_scores": [],
                 "merge_threshold": (
                     args.merge_threshold
                     if args.mode == "hierarchical" and not args.no_context
@@ -611,9 +687,44 @@ if __name__ == "__main__":
 
                         question_hits = hits[i]
 
-                        record["distances"] = [
-                            float(hit["distance"]) for hit in question_hits
-                        ]
+                        if args.strategy == "dense":
+
+                            record["distances"] = [
+                                float(hit["distance"]) for hit in question_hits
+                            ]
+
+                        elif args.strategy == "sparse":
+
+                            record["sparse_ranks"] = list(
+                                range(1, len(question_hits) + 1)
+                            )
+
+                            record["bm25_scores"] = [
+                                float(hit["bm25_score"]) for hit in question_hits
+                            ]
+
+                        else:
+
+                            # Missing branch scores stay None to preserve alignment.
+                            record["distances"] = [
+                                hit["distance"] for hit in question_hits
+                            ]
+
+                            record["dense_ranks"] = [
+                                hit["dense_rank"] for hit in question_hits
+                            ]
+
+                            record["sparse_ranks"] = [
+                                hit["sparse_rank"] for hit in question_hits
+                            ]
+
+                            record["bm25_scores"] = [
+                                hit["bm25_score"] for hit in question_hits
+                            ]
+
+                            record["rrf_scores"] = [
+                                hit["rrf_score"] for hit in question_hits
+                            ]
 
                         context_hits = question_hits
 
@@ -634,6 +745,10 @@ if __name__ == "__main__":
                     # Record original retrieval pages for either mode
                     record["retrieved_pages"] = [
                         hit["page"] for hit in question_hits
+                    ]
+
+                    record["retrieved_ids"] = [
+                        hit["id"] for hit in question_hits
                     ]
 
                     # Record actual context supplied to the LLM

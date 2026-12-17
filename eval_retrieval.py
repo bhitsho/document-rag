@@ -6,6 +6,12 @@ from collections import defaultdict
 from retrieve import load_retriever, retrieve
 from config import EXPERIMENTS
 
+SCORE_FIELDS = {
+    "dense": ("distance", "Distance"),
+    "sparse": ("bm25_score", "BM25"),
+    "hybrid": ("rrf_score", "RRF")
+}
+
 def score_hit(expected_pages, question_hits, cutoff):
 
     retrieved_pages = {
@@ -17,9 +23,9 @@ def score_hit(expected_pages, question_hits, cutoff):
 
 def get_first_hit_rank(expected_pages, question_hits):
 
-    for hit in question_hits:
+    for rank, hit in enumerate(question_hits, start=1):
         if hit["page"] in expected_pages:
-            return hit["rank"]
+            return rank
 
     return None
 
@@ -83,7 +89,15 @@ def evaluate_retrieval(question_list, hits):
             "first_hit_rank": first_hit_rank,
             "retrieved_pages": retrieved_pages,
             "top_distance": (
-                question_hits[0]["distance"]
+                question_hits[0].get("distance")
+                if question_hits else None
+            ),
+            "top_bm25_score": (
+                question_hits[0].get("bm25_score")
+                if question_hits else None
+            ),
+            "top_rrf_score": (
+                question_hits[0].get("rrf_score")
                 if question_hits else None
             )
         })
@@ -91,7 +105,15 @@ def evaluate_retrieval(question_list, hits):
     return records
 
 
-def print_table(records):
+def format_score(value, strategy):
+    if value is None:
+        return "-"
+    return f"{value:.6f}" if strategy == "hybrid" else f"{value:.4f}"
+
+
+def print_table(records, strategy="dense"):
+
+    score_key, score_label = SCORE_FIELDS[strategy]
 
     print("\n----- Individual Results -----\n")
 
@@ -102,7 +124,7 @@ def print_table(records):
         f"{'Hit@8':<8}"
         f"{'All@8':<8}"
         f"{'Rank':<8}"
-        f"{'Distance':<12}"
+        f"{score_label:<12}"
         f"Pages"
     )
 
@@ -110,12 +132,7 @@ def print_table(records):
 
     for r in records:
 
-        distance = r["top_distance"]
-
-        distance_str = (
-            f"{distance:.4f}"
-            if distance is not None else "-"
-        )
+        score_str = format_score(r[f"top_{score_key}"], strategy)
 
         print(
             f"{str(r['id']):<5}"
@@ -124,7 +141,7 @@ def print_table(records):
             f"{format_metric(r['hit_at_8']):<8}"
             f"{format_metric(r['all_pages_at_8']):<8}"
             f"{format_metric(r['first_hit_rank']):<8}"
-            f"{distance_str:<12}"
+            f"{score_str:<12}"
             f"{r['retrieved_pages']}"
         )
 
@@ -200,7 +217,9 @@ def print_summary(records):
     )
 
 
-def print_diagnostics(question_list, hits, records):
+def print_diagnostics(question_list, hits, records, strategy="dense"):
+
+    score_key, score_label = SCORE_FIELDS[strategy]
 
     print("\n----- Misses at k=8 -----")
 
@@ -212,11 +231,11 @@ def print_diagnostics(question_list, hits, records):
             print(f"Question: {question_list[i]['question']}")
             print(f"Expected pages: {question_list[i]['source_pages']}")
 
-            for hit in hits[i][:3]:
+            for rank, hit in enumerate(hits[i][:3], start=1):
 
-                print(f"\nRank: {hit['rank']}")
+                print(f"\nRank: {rank}")
                 print(f"Page: {hit['page']}")
-                print(f"Distance: {hit['distance']:.4f}")
+                print(f"{score_label}: {format_score(hit.get(score_key), strategy)}")
                 print(f"Text: {hit['text']}")
 
             print("-" * 60)
@@ -230,12 +249,12 @@ def print_diagnostics(question_list, hits, records):
             print(f"\nQuestion ID: {record['id']}")
             print(f"Question: {question_list[i]['question']}")
 
-            for hit in hits[i][:3]:
+            for rank, hit in enumerate(hits[i][:3], start=1):
 
                 print(
-                    f"Rank: {hit['rank']} | "
+                    f"Rank: {rank} | "
                     f"Page: {hit['page']} | "
-                    f"Distance: {hit['distance']:.4f}"
+                    f"{score_label}: {format_score(hit.get(score_key), strategy)}"
                 )
 
 
@@ -257,7 +276,42 @@ if __name__ == "__main__":
         default="raw"
     )
 
+    parser.add_argument(
+        "--strategy",
+        choices=["dense", "sparse", "hybrid"],
+        default="dense",
+        help="Retrieval strategy used for evaluation"
+    )
+
+    parser.add_argument(
+        "--candidate-k",
+        type=int,
+        default=20,
+        help="Candidates retrieved by each branch during hybrid retrieval"
+    )
+
+    parser.add_argument(
+        "--rrf-constant",
+        type=int,
+        default=60,
+        help="Reciprocal Rank Fusion smoothing constant"
+    )
+
     args = parser.parse_args()
+
+    k = 8
+
+    if args.strategy in ("sparse", "hybrid") and args.mode != "sentence":
+        parser.error("Sparse and hybrid evaluation currently require --mode sentence")
+
+    if args.mode == "hierarchical":
+        parser.error("Hierarchical retrieval requires its own evaluation adapter")
+
+    if args.candidate_k < k:
+        parser.error("--candidate-k must be at least 8")
+
+    if args.rrf_constant <= 0:
+        parser.error("--rrf-constant must be greater than zero")
 
     output_file = f"results_{args.version}.json"
 
@@ -275,21 +329,67 @@ if __name__ == "__main__":
         item["question"] for item in question_list
     ]
 
-    # Load selected experimental collection
-    model, collection = load_retriever(args.mode)
+    # Initialize the selected retrieval strategy
+    collection_name = None
 
-    k = 8
+    if args.strategy == "dense":
+
+        model, collection = load_retriever(args.mode)
+        collection_name = collection.name
+        stored_chunks = collection.count()
+
+    elif args.strategy == "sparse":
+
+        from retrieve_sparse import load_sparse_retriever, retrieve_sparse
+
+        bm25, chunks = load_sparse_retriever(
+            EXPERIMENTS["sentence"]["chunks_file"]
+        )
+        stored_chunks = len(chunks)
+
+    else:
+
+        from retrieve_hybrid import load_hybrid_retriever, retrieve_hybrid
+
+        model, collection, bm25, chunks = load_hybrid_retriever()
+        collection_name = collection.name
+        stored_chunks = collection.count()
 
     # Display experimental configuration
     print(f"Evaluation version: {args.version}")
     print(f"Extraction mode: {args.mode}")
-    print(f"Collection: {collection.name}")
-    print(f"Stored chunks: {collection.count()}")
+    print(f"Retrieval strategy: {args.strategy}")
+    print(f"Collection: {collection_name or 'Not used (BM25 only)'}")
+    print(f"Stored chunks: {stored_chunks}")
     print(f"Retrieval k: {k}")
+
+    if args.strategy == "hybrid":
+        print(f"Candidate k per branch: {args.candidate_k}")
+        print(f"RRF constant: {args.rrf_constant}")
+
     print(f"Evaluation questions: {len(questions)}")
 
-    # Retrieve only once
-    hits = retrieve(model, collection, questions, k)
+    # Retrieve all questions
+    if args.strategy == "dense":
+
+        hits = retrieve(model, collection, questions, k)
+
+    elif args.strategy == "sparse":
+
+        hits = retrieve_sparse(bm25, chunks, questions, k=k)
+
+    else:
+
+        hits = retrieve_hybrid(
+            model,
+            collection,
+            bm25,
+            chunks,
+            questions,
+            k=k,
+            candidate_k=args.candidate_k,
+            rrf_constant=args.rrf_constant
+        )
 
     # Evaluate
     records = evaluate_retrieval(question_list, hits)
@@ -297,13 +397,20 @@ if __name__ == "__main__":
     # Include experiment metadata
     for record in records:
         record["mode"] = args.mode
-        record["collection"] = collection.name
+        record["collection"] = collection_name
         record["k"] = k
+        record["strategy"] = args.strategy
+        record["candidate_k"] = (
+            args.candidate_k if args.strategy == "hybrid" else None
+        )
+        record["rrf_constant"] = (
+            args.rrf_constant if args.strategy == "hybrid" else None
+        )
 
     # Display results
-    print_table(records)
+    print_table(records, args.strategy)
     print_summary(records)
-    print_diagnostics(question_list, hits, records)
+    print_diagnostics(question_list, hits, records, args.strategy)
 
     # Save results without chunk text
     with open(output_file, "x", encoding="utf-8") as f:

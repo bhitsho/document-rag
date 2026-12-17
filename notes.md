@@ -1830,3 +1830,119 @@ Experiment 3C remains the strongest configuration for answer
 quality among the evaluated runs. Experiment 3D provides a
 more context-efficient alternative, but requires improvements
 in cross-parent retrieval and generation reliability.
+
+## 18. Experiment 3E: Hybrid Retrieval with Reciprocal Rank Fusion
+
+### Objective
+
+Evaluate whether combining dense semantic retrieval with sparse
+lexical retrieval improves retrieval coverage, relevance ranking
+and grounded answer generation.
+
+### Implementation
+
+- Reused 119 sentence-aware chunks from Experiment 3A.
+- Dense retrieval used the existing MiniLM embeddings and ChromaDB.
+- Sparse retrieval implemented using rank_bm25.BM25Okapi.
+- Sparse tokenization used case folding and regex-based word extraction.
+- Verified identical chunk IDs, text and page metadata across both
+  retrieval systems.
+- Implemented Reciprocal Rank Fusion using normalized chunk IDs.
+- Preserved original dense ranks, distances, sparse ranks, BM25
+  scores and final RRF scores.
+- Candidate depth: 20 chunks per retriever.
+- Final retrieval depth: 8 chunks.
+- RRF constant: 60.
+- Both retrievers contributed equally to fusion.
+- Generation prompt: v2.
+- Manual context expansion and automatic parent merging disabled.
+- Added separate retrieval strategy arguments to eval_retrieval.py
+  and ask.py.
+
+### Retrieval Results
+
+| Metric | Dense (3A) | BM25 | Hybrid (3E) |
+|---|---:|---:|---:|
+| Hit@4 | 100% | 71.43% | 100% |
+| Hit@8 | 100% | 85.71% | 100% |
+| All@8 | 75% | 50% | 75% |
+| MRR@8 | 0.7976 | 0.6471 | 0.6964 |
+
+Hybrid retrieval maintained the same overall page coverage as
+dense retrieval but reduced mean reciprocal rank.
+
+Direct-question MRR increased from 0.8333 to 0.8571, while
+multi-passage and table-number question MRR decreased.
+
+### Generation Results
+
+Across 14 answerable questions:
+
+- Correct: 7.
+- Partially correct: 4.
+- Generation failures: 3.
+- Strict accuracy: 50%.
+- Correct or partially correct: 78.57%.
+- Citation correctness: 7/14 (50%).
+
+Both unanswerable questions received correct exact refusals.
+
+All 16 requests completed with finish_reason="stop".
+
+Mean context length: 4980.25 characters.
+
+### Observations
+
+- Dense and sparse retrieval exhibited complementary behavior.
+  For Q10, dense retrieval recovered page 41 while sparse
+  retrieval recovered page 42. Hybrid retrieval included both.
+
+- Complete multi-passage coverage remained unchanged because
+  hybrid retrieval recovered the missing page for Q10 but lost
+  page 40 for Q9.
+
+- RRF can promote moderately ranked chunks appearing in both
+  retrieval lists above highly ranked chunks appearing in only
+  one list.
+
+- Increasing candidate depth from 8 to 20 did not resolve Q13
+  and promoted additional unrelated architectural descriptions.
+
+- Q4 received an incorrect refusal despite page 8 appearing at
+  rank 1. Page-level metrics cannot establish whether the
+  precise answer-bearing chunk was retrieved.
+
+- Q10 remained incomplete despite improved page coverage,
+  demonstrating that retrieval improvements do not guarantee
+  complete answer generation.
+
+- Q13 and Q14 exhibited incorrect numerical and architectural
+  attribution.
+
+- Q11 omitted two required formulas despite retrieval of its
+  expected source pages.
+
+### Limitations
+
+- Regex tokenization may separate decimal numbers and technical
+  identifiers.
+- BM25 depends on lexical overlap and may retrieve unrelated
+  architectures sharing terminology.
+- Equal-weight RRF discards original score magnitudes and
+  rewards agreement between retrievers.
+- Page-level evaluation does not directly measure answer-bearing
+  chunk retrieval.
+- The evaluation dataset is small and results represent a
+  single generation run.
+
+### Conclusion
+
+Hybrid retrieval expanded the diversity of retrieved evidence
+but did not outperform standalone dense retrieval in ranking
+metrics or answer accuracy on the current evaluation dataset.
+
+The results motivate a second-stage relevance-ranking model
+that directly evaluates question-chunk relevance rather than
+relying solely on independent retrieval ranks.
+
+Cross-encoder reranking will be investigated next.
