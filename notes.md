@@ -1199,14 +1199,273 @@ equation extraction errors and invalid citations.
 Future improvements should focus on retrieving complete supporting
 evidence rather than solely improving retrieval ranks.
 
+
+## 15. Experiment 3B — Parent-Page Context Expansion
+
+### Objective
+
+Investigate whether expanding retrieved chunks into their complete source
+pages improves answer completeness, numerical accuracy and grounding.
+
+### Implementation
+
+- Created context_expansion.py.
+- Implemented load_page_lookup() for efficient page-level text access.
+- Implemented expand_parent_pages() to replace selected retrieved chunks
+  with their complete source pages.
+- Used sets to prevent duplicate page expansion.
+- Preserved the original retrieval order and unexpanded chunks.
+- Integrated optional parent-page expansion into ask.py.
+- Added the --expand-parents CLI argument.
+- Added argument validation and preserved baseline compatibility.
+- Maintained separate metadata for semantic retrieval and expanded context.
+
+### Experimental Configuration
+
+- Extraction: Repaired tables (Experiment 2C)
+- Chunking: SentenceSplitter (Experiment 3A)
+- Embedding model: all-MiniLM-L6-v2
+- Collection: report_chunks_sentence
+- Retrieval k: 8
+- Parent expansion: Top 3 retrieved chunks
+- Generation model: openai/gpt-oss-20b
+- Prompt version: v2
+- Evaluation questions: 16
+
+No new embeddings or vector database collection were required.
+
+### Context Expansion Strategy
+
+For each question:
+
+1. Retrieve the top 8 chunks using semantic similarity.
+2. Identify the unique source pages of the top 3 chunks.
+3. Replace chunks belonging to those pages with their complete page text.
+4. Remove redundant chunks belonging to expanded pages.
+5. Preserve the remaining retrieved chunks.
+6. Send the expanded context to the generation model.
+
+Complete parent pages are not embedded again, so they are not constrained
+by MiniLM's 256-token embedding limit.
+
+### Additional Evaluation Metadata
+
+- context_pages: Pages represented in the final generation context.
+- expanded_pages: Pages expanded into their complete text.
+- expand_parents: Number of top-ranked chunks considered for expansion.
+- context_characters: Character length of the final context.
+
+Original retrieved_pages and distances are preserved separately.
+
+### Validation
+
+- Normal retrieval without expansion: Passed.
+- Parent-page expansion: Passed.
+- Duplicate page handling: Passed.
+- Expansion greater than retrieval k: Correctly rejected.
+- Expansion in no-context mode: Correctly rejected.
+- Backward compatibility: Passed.
+
+### Context Expansion Statistics
+
+| Metric | Value |
+|--------|------:|
+| Mean original retrieved chunks | 8 |
+| Mean expanded parent pages | 2.75 |
+| Mean final context entries | 6.81 |
+| Minimum context characters | 4644 |
+| Maximum context characters | 9370 |
+| Mean context characters | 6949.69 |
+
+Although the number of context entries decreased due to deduplication,
+individual expanded entries contain substantially more text.
+
+Context lengths were not recorded in Experiment 3A, so the relative
+increase in context size could not be quantified.
+
+### Retrieval Evaluation
+
+The original retrieved pages and similarity distances were identical
+to Experiment 3A for all 16 questions.
+
+| Metric | Exp 3A | Exp 3B |
+|--------|-------:|-------:|
+| Hit@4 | 100.00% | 100.00% |
+| Hit@8 | 100.00% | 100.00% |
+| All@8 | 75.00% | 75.00% |
+| MRR@8 | 0.7976 | 0.7976 |
+
+Parent-page expansion modifies the context supplied to the generation
+model rather than the underlying semantic retrieval results.
+
+### Generation Evaluation
+
+The following results correspond to the second execution of Experiment
+3B. The initial execution was excluded from this comparison, so these
+results should not be interpreted as an average across multiple runs.
+
+| Metric | Exp 3A | Exp 3B |
+|--------|-------:|-------:|
+| Fully correct answers | 7/14 | 8/14 |
+| Partially correct answers | 6/14 | 5/14 |
+| Failed answers | 1/14 | 1/14 |
+| Strict answer accuracy | 50.00% | 57.14% |
+| Correct or partially correct | 92.86% | 92.86% |
+| Citation accuracy | 50.00% | 28.57% |
+| Correct semantic refusals | 2/2 | 2/2 |
+| Programmatically detected refusals | 1/2 | 0/2 |
+| API errors | 0 | 0 |
+| Truncated responses | 0 | 0 |
+
+Strict answer accuracy improved by 7.14 percentage points,
+while citation accuracy decreased by 21.43 percentage points.
+
+### Failure Analysis
+
+#### Q11 — Improved Same-Page Evidence Retrieval
+
+Experiment 3A correctly explained the relationship between SWIR,
+NDVI and mosquito breeding but omitted the NDWI and NDSI_SWIR formulas.
+
+Expanding page 8 into its complete text supplied all three formulas:
+
+- NDVI = (B8 - B4) / (B8 + B4)
+- NDWI = (B3 - B8) / (B3 + B8)
+- NDSI_SWIR = (B8 - B12) / (B8 + B12)
+
+Experiment 3B correctly answered all requested components.
+
+This demonstrates the usefulness of separating retrieval granularity
+from generation context granularity.
+
+#### Q13 — Incorrect Architectural Attribution
+
+The generated response incorrectly attributed the settings of the
+Evidential Bayesian Fusion component to MSTFA's TIFF branch.
+
+| Parameter | Correct TIFF Branch | Generated Answer |
+|-----------|--------------------|------------------|
+| Optimizer | AdamW | AdamW |
+| Learning rate | 3e-4 | 2e-4 |
+| Epochs | 150 | 100 |
+| Early stopping | Patience 40 | None |
+| Parameters | ~4.2M | ~520K |
+
+The numerical information was present in the expanded table on page 22,
+but page 21, which establishes the TIFF branch's architectural identity,
+was not retrieved.
+
+Parent-page expansion alone cannot resolve evidence dependencies
+across different pages.
+
+#### Q9 — Improved Interpretation but Unresolved Conflicts
+
+The model correctly identified Wavelet Pyramid Fusion and DCG as
+important components according to the narrative analysis.
+
+It also recognized that Hopfield memory and RoPE have relatively
+small performance contributions.
+
+However, it failed to acknowledge the disagreement between the
+narrative analysis and the numerical ablation table.
+
+Additional context from page 40 may help expose this conflict,
+although successful conflict recognition is not guaranteed.
+
+#### Q10 — Incomplete Cross-Model Comparison
+
+The model correctly compared the ensemble configurations of
+MSTFA and Lightweight ConvLSTM.
+
+However, it omitted the decrease in Lightweight ConvLSTM's R2
+from 0.928 to 0.918 after fusion.
+
+Page 42, which contains the actual conclusion, remained missing.
+
+#### Q14 — Missing Conclusion
+
+The model correctly identified the satellite-only Lightweight
+ConvLSTM as having the lowest MAE of 221.839.
+
+However, it incorrectly stated that the conclusion did not claim
+that MSTFA achieved the lowest MAE.
+
+This occurred despite the complete comparison table being available
+because the conclusion on page 42 was not retrieved.
+
+### Citation Accuracy
+
+Citation accuracy decreased despite the improvement in answer accuracy.
+
+Observed issues include:
+
+- Section identifiers presented as page numbers.
+- Non-standard citation delimiters.
+- Additional information included inside citation brackets.
+- Correct page numbers associated with unsupported claims.
+
+Examples:
+
+- [page 5.3.2]
+- 【page 9】
+- [page 41, Table 5.4]
+
+Although some citations point to the correct source, they do not
+comply with the prescribed [page N] format.
+
+Citation judgments were checked against the original report.
+Exact chunk-level grounding was not independently verified for
+every unexpanded excerpt.
+
+### Refusal Detection
+
+Both unanswerable questions were correctly refused semantically.
+
+However, neither refusal used the prescribed refusal phrase,
+resulting in both being recorded as refused = false.
+
+This confirms the limitations of phrase-based refusal detection.
+
+### Limitations
+
+- Parent-page expansion may introduce irrelevant information.
+- Large contexts can increase API token consumption and latency.
+- Expanding an entire page does not resolve dependencies across pages.
+- Expansion is unconditional for the selected top-ranked chunks,
+  regardless of how much additional context is relevant.
+- The evaluation contains only 14 answerable questions.
+- Generation results may vary across repeated executions.
+- Only the second execution was included in the reported comparison;
+  the observed improvement is not an estimate of average performance.
+- Context characters are only a proxy for actual LLM token consumption.
+
+### Conclusion
+
+Parent-page expansion improved strict answer accuracy from 50.00%
+to 57.14% in the selected evaluation run without modifying the
+embedding model, retrieval rankings or vector database.
+
+The clearest improvement was Q11, where expanding the complete source
+page recovered formulas that were missing from the original context.
+
+However, larger contexts did not consistently improve grounding.
+Incorrect numerical attribution, cross-page evidence dependencies
+and citation errors remain unresolved.
+
+The experiment demonstrates the distinction between retrieving a
+relevant chunk and supplying sufficient evidence for generation.
+
 ### Next Experiment
 
-Experiment 3B — Adjacent-Page Context Expansion
+Experiment 3C — Adjacent-Page Context Expansion
 
-Investigate whether expanding retrieved context to include
-adjacent pages improves answer completeness and numerical
-grounding, particularly for Q13, Q10 and Q14.
+Extend parent-page expansion to include neighboring pages.
 
-Maintain the existing embedding model, index, primary retrieval
-configuration and generation prompt to isolate the effect
-of context expansion.
+Expected improvements to investigate:
+
+- Q13: Recover the TIFF branch's architectural definition from page 21.
+- Q10 and Q14: Recover the conclusion from page 42.
+- Q9: Improve access to conflicting evidence on pages 39 and 40.
+
+Monitor answer accuracy, citation correctness, evidence completeness
+and context size to determine whether additional context is beneficial.

@@ -16,6 +16,10 @@ import json
 import unicodedata
 
 from retrieve import load_retriever, retrieve
+from context_expansion import (
+    load_page_lookup,
+    expand_parent_pages
+)
 from config import EXPERIMENTS, GEN_MODEL_NAME, DEFAULT_K
 from dotenv import load_dotenv
 
@@ -270,17 +274,23 @@ if __name__ == "__main__":
     )
 
     parser.add_argument(
-    "--prompt-version",
-    choices=PROMPTS.keys(),
-    default="v1",
-    help="System prompt version used for answer generation"
+        "--prompt-version",
+        choices=PROMPTS.keys(),
+        default="v1",
+        help="System prompt version used for answer generation"
     )
 
     parser.add_argument(
-    "--mode",
-    choices=list(EXPERIMENTS.keys()),
-    default="raw",
-    help="Experimental collection used for retrieval"
+        "--mode",
+        choices=list(EXPERIMENTS.keys()),
+        default="raw",
+        help="Experimental collection used for retrieval"
+    )
+    parser.add_argument(
+        "--expand-parents",
+        type=int,
+        default=0,
+        help="Expand the source pages of the top N retrieved chunks"
     )
 
     args = parser.parse_args()
@@ -298,6 +308,19 @@ if __name__ == "__main__":
 
     if not API_KEY:
         sys.exit("Error: API key not found")
+
+    if not 0 <= args.expand_parents <= args.k:
+        parser.error("--expand-parents must be between 0 and k")
+
+    if args.no_context and args.expand_parents:
+        parser.error("--expand-parents requires context retrieval")
+
+    page_lookup = None
+
+    if args.expand_parents > 0:
+        page_lookup = load_page_lookup(
+            EXPERIMENTS[args.mode]["pages_file"]
+        )
 
 
     # Initialize API client once
@@ -336,7 +359,17 @@ if __name__ == "__main__":
                 args.k
             )
 
-            context = build_context(hits[0])
+            question_hits = hits[0]
+            context_hits = question_hits
+
+            if args.expand_parents > 0:
+                context_hits = expand_parent_pages(
+                    question_hits,
+                    page_lookup,
+                    top_n=args.expand_parents
+                )
+
+            context = build_context(context_hits)
 
             user_prompt = build_user_prompt(context, question)
             system_prompt = PROMPTS[args.prompt_version]
@@ -429,7 +462,11 @@ if __name__ == "__main__":
                 ),
                 "mode": None if args.no_context else args.mode,
                 "collection": None if args.no_context else collection.name,
-                "error": None
+                "error": None,
+                "context_pages": [],
+                "expanded_pages": [],
+                "expand_parents": args.expand_parents,
+                "context_characters": 0 
             }
 
             try:
@@ -448,17 +485,38 @@ if __name__ == "__main__":
 
                     question_hits = hits[i]
 
-                    for chunk in question_hits:
+                    # Record original retrieval results
+                    record["retrieved_pages"] = [
+                        hit["page"] for hit in question_hits
+                    ]
 
-                        record["retrieved_pages"].append(
-                            chunk["page"]
+                    record["distances"] = [
+                        float(hit["distance"]) for hit in question_hits
+                    ]
+
+                    # Expand context when enabled
+                    context_hits = question_hits
+
+                    if args.expand_parents > 0:
+                        context_hits = expand_parent_pages(
+                            question_hits,
+                            page_lookup,
+                            top_n=args.expand_parents
                         )
 
-                        record["distances"].append(
-                            float(chunk["distance"])
-                        )
+                    # Record actual context supplied to the LLM
+                    record["context_pages"] = [
+                        hit["page"] for hit in context_hits
+                    ]
 
-                    context = build_context(question_hits)
+                    record["expanded_pages"] = [
+                        hit["page"] for hit in context_hits
+                        if hit.get("source") == "parent_page"
+                    ]
+
+                    context = build_context(context_hits)
+
+                    record["context_characters"] = len(context)
 
                     user_prompt = build_user_prompt(
                         context,
