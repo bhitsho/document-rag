@@ -186,3 +186,4 @@ chroma_db
 results_*.json
 answers_*.json
 labels_*.json
+storage_hierarchical/

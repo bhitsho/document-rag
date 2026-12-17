@@ -1,4 +1,3 @@
-
 from openai import (
     OpenAI,
     RateLimitError,
@@ -20,6 +19,13 @@ from context_expansion import (
     load_page_lookup,
     expand_parent_pages,
     expand_adjacent_pages
+)
+from retrieve_hierarchy import (
+    load_hierarchical_retrievers,
+    nodes_to_hits
+)
+from index_hierarchy import (
+    COLLECTION_NAME as HIERARCHICAL_COLLECTION_NAME
 )
 from config import EXPERIMENTS, GEN_MODEL_NAME, DEFAULT_K
 from dotenv import load_dotenv
@@ -236,6 +242,21 @@ def is_refusal(text):
     return normalize_text(REFUSAL_PHRASE) in normalize_text(text)
 
 
+def retrieve_hierarchical(
+    vector_retriever,
+    merging_retriever,
+    question: str
+) -> tuple[list[dict], list[dict]]:
+
+    original_results = vector_retriever.retrieve(question)
+    merged_results = merging_retriever.retrieve(question)
+
+    question_hits = nodes_to_hits(original_results)
+    context_hits = nodes_to_hits(merged_results)
+
+    return question_hits, context_hits
+
+
 if __name__ == "__main__":
 
     sys.stdout.reconfigure(encoding="utf-8")
@@ -287,18 +308,28 @@ if __name__ == "__main__":
         default="raw",
         help="Experimental collection used for retrieval"
     )
+
     parser.add_argument(
         "--expand-parents",
         type=int,
         default=0,
         help="Expand the source pages of the top N retrieved chunks"
     )
+
     parser.add_argument(
         "--adjacent-radius",
         type=int,
         default=0,
         help="Number of neighboring pages to include around expanded parent pages"
     )
+
+    parser.add_argument(
+        "--merge-threshold",
+        type=float,
+        default=0.5,
+        help="Child coverage threshold for automatic parent merging"
+    )
+
 
     args = parser.parse_args()
 
@@ -328,13 +359,23 @@ if __name__ == "__main__":
     if args.adjacent_radius > 0 and args.expand_parents == 0:
         parser.error("--adjacent-radius requires parent-page expansion")
 
+    if not 0 <= args.merge_threshold <= 1:
+        parser.error("--merge-threshold must be between 0 and 1")
+
+    if args.mode == "hierarchical":
+        if args.expand_parents or args.adjacent_radius:
+            parser.error(
+                "Manual context expansion cannot be combined "
+                "with hierarchical retrieval in this experiment"
+            )
+
+
     page_lookup = None
 
     if args.expand_parents > 0:
         page_lookup = load_page_lookup(
             EXPERIMENTS[args.mode]["pages_file"]
         )
-
 
     # Initialize API client once
 
@@ -363,17 +404,34 @@ if __name__ == "__main__":
 
         else:
 
-            model, collection = load_retriever(args.mode)
+            if args.mode == "hierarchical":
 
-            hits = retrieve(
-                model,
-                collection,
-                [question],
-                args.k
-            )
+                vector_retriever, merging_retriever = (
+                    load_hierarchical_retrievers(
+                        k=args.k,
+                        threshold=args.merge_threshold
+                    )
+                )
 
-            question_hits = hits[0]
-            context_hits = question_hits
+                question_hits, context_hits = retrieve_hierarchical(
+                    vector_retriever,
+                    merging_retriever,
+                    question
+                )
+
+            else:
+
+                model, collection = load_retriever(args.mode)
+
+                hits = retrieve(
+                    model,
+                    collection,
+                    [question],
+                    args.k
+                )
+
+                question_hits = hits[0]
+                context_hits = question_hits
 
             if args.expand_parents > 0:
                 context_hits = expand_parent_pages(
@@ -439,21 +497,36 @@ if __name__ == "__main__":
             questions.append(item["question"])
 
 
-        # Retrieve all questions in a single batch
+        # Initialize retrieval once
+
+        hits = None
+        collection_name = None
 
         if not args.no_context:
 
-            model, collection = load_retriever(args.mode)
+            if args.mode == "hierarchical":
 
-            hits = retrieve(
-                model,
-                collection,
-                questions,
-                args.k
-            )
+                vector_retriever, merging_retriever = (
+                    load_hierarchical_retrievers(
+                        k=args.k,
+                        threshold=args.merge_threshold
+                    )
+                )
 
-        else:
-            hits = None
+                collection_name = HIERARCHICAL_COLLECTION_NAME
+
+            else:
+
+                model, collection = load_retriever(args.mode)
+
+                collection_name = collection.name
+
+                hits = retrieve(
+                    model,
+                    collection,
+                    questions,
+                    args.k
+                )
 
 
         results = []
@@ -481,14 +554,22 @@ if __name__ == "__main__":
                     "baseline" if args.no_context else args.prompt_version
                 ),
                 "mode": None if args.no_context else args.mode,
-                "collection": None if args.no_context else collection.name,
+                "collection": collection_name,
                 "error": None,
                 "context_pages": [],
                 "expanded_pages": [],
                 "expand_parents": args.expand_parents,
-                "context_characters": 0 ,
+                "context_characters": 0,
                 "adjacent_radius": args.adjacent_radius,
                 "adjacent_pages": [],
+                "retrieval_scores": [],
+                "context_scores": [],
+                "merged_parent_pages": [],
+                "merge_threshold": (
+                    args.merge_threshold
+                    if args.mode == "hierarchical" and not args.no_context
+                    else None
+                ),
             }
 
             try:
@@ -505,33 +586,55 @@ if __name__ == "__main__":
 
                 else:
 
-                    question_hits = hits[i]
+                    if args.mode == "hierarchical":
 
-                    # Record original retrieval results
+                        question_hits, context_hits = retrieve_hierarchical(
+                            vector_retriever,
+                            merging_retriever,
+                            question
+                        )
+
+                        record["retrieval_scores"] = [
+                            hit["score"] for hit in question_hits
+                        ]
+
+                        record["context_scores"] = [
+                            hit["score"] for hit in context_hits
+                        ]
+
+                        record["merged_parent_pages"] = [
+                            hit["page"] for hit in context_hits
+                            if hit["source"] == "parent_node"
+                        ]
+
+                    else:
+
+                        question_hits = hits[i]
+
+                        record["distances"] = [
+                            float(hit["distance"]) for hit in question_hits
+                        ]
+
+                        context_hits = question_hits
+
+                        if args.expand_parents > 0:
+                            context_hits = expand_parent_pages(
+                                question_hits,
+                                page_lookup,
+                                top_n=args.expand_parents
+                            )
+
+                        if args.adjacent_radius > 0:
+                            context_hits = expand_adjacent_pages(
+                                context_hits,
+                                page_lookup,
+                                radius=args.adjacent_radius
+                            )
+
+                    # Record original retrieval pages for either mode
                     record["retrieved_pages"] = [
                         hit["page"] for hit in question_hits
                     ]
-
-                    record["distances"] = [
-                        float(hit["distance"]) for hit in question_hits
-                    ]
-
-                    # Expand context when enabled
-                    context_hits = question_hits
-
-                    if args.expand_parents > 0:
-                        context_hits = expand_parent_pages(
-                            question_hits,
-                            page_lookup,
-                            top_n=args.expand_parents
-                        )
-
-                    if args.adjacent_radius > 0:
-                        context_hits = expand_adjacent_pages(
-                            context_hits,
-                            page_lookup,
-                            radius=args.adjacent_radius
-                        )
 
                     # Record actual context supplied to the LLM
                     record["context_pages"] = [

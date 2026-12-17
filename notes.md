@@ -1712,17 +1712,121 @@ contradiction recognition and citation correctness.
 
 These findings motivate more selective context expansion strategies.
 
-### Next Experiment
+## 17. Experiment 3D: Hierarchical Retrieval with Automatic Parent Merging
 
-Experiment 3D — Hierarchical Retrieval and Automatic Node Merging
+### Objective
 
-- Introduce LlamaIndex HierarchicalNodeParser.
-- Understand explicit parent-child node relationships.
-- Index small leaf nodes for semantic retrieval.
-- Store larger parent nodes separately.
-- Implement AutoMergingRetriever for selective context expansion.
-- Compare answer accuracy, evidence coverage and context size against
-  manual parent-page and adjacent-page expansion.
+Evaluate whether hierarchical retrieval with automatic parent
+merging can provide sufficient contextual information while
+reducing unnecessary context compared to manual parent-page
+and adjacent-page expansion.
 
-Auto-merging may reduce unnecessary context, but its effectiveness
-will depend on the retrieved child nodes and the selected merge threshold.
+### Implementation
+
+- Used LlamaIndex HierarchicalNodeParser with two hierarchy levels.
+- Parent chunk size: 1024 tokens, overlap: 0.
+- Leaf chunk size: 180 tokens, overlap: 30.
+- Generated 164 nodes from 45 report pages:
+  - 45 parent nodes.
+  - 119 leaf nodes.
+- Stored all nodes and their relationships in SimpleDocumentStore.
+- Embedded and indexed only leaf nodes in ChromaDB.
+- Maximum leaf token count: 179.
+- Maximum parent token count: 813.
+- Parent nodes are not embedded, so their lengths may exceed
+  the embedding model's token limit.
+- Used AutoMergingRetriever to replace sufficiently represented
+  child nodes with their parent.
+- Initial retrieval k: 8.
+- Merge threshold: 0.5.
+- Generation prompt: v2.
+- Manual parent and adjacent-page expansion disabled.
+- Preserved original retrieval results separately from merged
+  context results.
+- Recorded similarity scores separately from cosine distances.
+
+### Retrieval Results
+
+Original leaf retrieval achieved:
+
+- Hit@4: 100%.
+- Hit@8: 100%.
+- All@8: 75%.
+- MRR@8: 0.7976.
+
+These results match Experiment 3A on the evaluation dataset.
+
+### Generation Results
+
+Across 14 answerable questions:
+
+- Correct: 8.
+- Partially correct: 4.
+- Generation failures: 2.
+- Strict accuracy: 57.14%.
+- Correct or partially correct: 85.71%.
+- Citation correctness: 5/14 (35.71%).
+
+Both unanswerable questions received valid semantic refusals.
+Neither refusal matched the exact configured refusal phrase.
+
+### Context Statistics
+
+Across all 16 questions:
+
+- Mean context length: 5035 characters.
+- Mean final context entries: 6.81.
+- Mean returned parent nodes: 1.94.
+- Parent nodes occurred in 14 of 16 queries.
+- Context reduction compared to Experiment 3B: 27.55%.
+- Context reduction compared to Experiment 3C: 60.33%.
+
+Some returned parent nodes replaced a single child containing
+identical text, so a parent replacement does not necessarily
+indicate additional contextual information.
+
+### Observations
+
+- Automatic merging recovered the required formulas for Q11
+  by expanding relevant leaf nodes into their parent nodes.
+
+- Q13 failed because the hyperparameter table is on page 22,
+  while the TIFF branch's architectural description is on
+  page 21. These pages belong to different parent nodes.
+
+- Q10 and Q14 remained incomplete because retrieval did not
+  include page 42, which contains the conclusion.
+
+- Automatic parent merging improves context completeness
+  within parent boundaries but cannot independently recover
+  missing cross-parent relationships.
+
+- Q9 returned an empty response with finish_reason="length"
+  despite having no recorded API error. This exposed a
+  limitation in the existing response validation logic.
+  The failure was retained in the evaluation results.
+
+- Citation formatting and factual attribution remain
+  inconsistent despite the improved retrieval structure.
+
+### Limitations
+
+- Hierarchical retrieval currently respects page boundaries.
+- The merge threshold depends on retrieved child coverage,
+  which does not necessarily reflect evidence completeness.
+- Original and merged retrieval currently require separate
+  vector searches.
+- Empty and truncated generation responses are not retried.
+- Evaluation uses a small, fixed question set and a single
+  generation run for this experimental configuration.
+
+### Conclusion
+
+Hierarchical auto-merging substantially reduces context size
+compared to manual adjacent-page expansion, but does not
+outperform Experiment 3C in answer accuracy.
+
+Experiment 3C remains the strongest configuration for answer
+quality among the evaluated runs. Experiment 3D provides a
+more context-efficient alternative, but requires improvements
+in cross-parent retrieval and generation reliability.

@@ -29,13 +29,18 @@ EXPERIMENTS = {
         "collection_name": "report_chunks_serialized"
     },
     "repaired": {
-    "pages_file": "extracted_pages_repaired.json",
-    "chunks_file": "chunks_repaired_safe.json",
-    "collection_name": "report_chunks_repaired"
+        "pages_file": "extracted_pages_repaired.json",
+        "chunks_file": "chunks_repaired_safe.json",
+        "collection_name": "report_chunks_repaired"
     },
     "sentence": {
-    "pages_file": "extracted_pages_repaired.json",
-    "chunks_file": "chunks_sentence_safe.json",
-    "collection_name": "report_chunks_sentence"
+        "pages_file": "extracted_pages_repaired.json",
+        "chunks_file": "chunks_sentence_safe.json",
+        "collection_name": "report_chunks_sentence"
+    },
+    "hierarchical": {
+        "pages_file": "extracted_pages_repaired.json",
+        "collection_name": "report_chunks_hierarchical",
+        "persist_dir": "./storage_hierarchical"
     }
 }
