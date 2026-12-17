@@ -1455,17 +1455,274 @@ and citation errors remain unresolved.
 The experiment demonstrates the distinction between retrieving a
 relevant chunk and supplying sufficient evidence for generation.
 
+## 16. Experiment 3C — Adjacent-Page Context Expansion
+
+### Objective
+
+Investigate whether expanding context across page boundaries improves
+answer completeness and resolves dependencies between retrieved passages.
+
+### Implementation
+
+- Implemented expand_adjacent_pages() in context_expansion.py.
+- Used previously expanded parent pages as expansion anchors.
+- Added neighboring pages within a configurable radius.
+- Replaced existing partial chunks belonging to neighboring pages
+  with their complete page text.
+- Prevented duplicate page inclusion.
+- Preserved unrelated retrieved chunks and their ordering.
+- Handled document boundaries without generating invalid page numbers.
+- Prevented recursive expansion of newly added neighboring pages.
+- Integrated adjacent-page expansion into single-question and batch modes.
+- Added the --adjacent-radius CLI argument and argument validation.
+
+### Experimental Configuration
+
+- Extraction: Experiment 2C (repaired tables)
+- Chunking: Experiment 3A (SentenceSplitter)
+- Embedding model: all-MiniLM-L6-v2
+- Collection: report_chunks_sentence
+- Retrieval k: 8
+- Parent expansion: Top 3 retrieved chunks
+- Adjacent-page radius: 1
+- Maximum neighboring pages: 6
+- Generation model: openai/gpt-oss-20b
+- Prompt version: v2
+- Evaluation questions: 16
+
+No new embeddings or vector database collection were required.
+
+### Context Expansion Strategy
+
+1. Retrieve the top 8 chunks using semantic similarity.
+2. Expand the unique source pages of the top 3 retrieved chunks.
+3. Identify the previous and next pages of each expanded parent.
+4. Replace partial chunks belonging to selected neighboring pages
+   with their complete page text.
+5. Append neighboring pages not already represented.
+6. Preserve unrelated retrieved chunks.
+7. Supply the final expanded context to the generation model.
+
+The expansion is performed after retrieval and does not modify the
+original semantic similarity scores or retrieval rankings.
+
+### Additional Evaluation Metadata
+
+- adjacent_radius: Number of neighboring pages considered in each
+  direction from an expanded parent page.
+- adjacent_pages: Pages expanded or added through adjacent-page expansion.
+
+Parent-page metadata and original retrieval metadata remain separate.
+
+### Context Expansion Statistics
+
+| Metric | Exp 3B | Exp 3C |
+|--------|-------:|-------:|
+| Mean original retrieved chunks | 8 | 8 |
+| Mean expanded parent pages | 2.75 | 2.75 |
+| Mean expanded adjacent pages | 0 | 3.94 |
+| Mean final context entries | 6.81 | 9.81 |
+| Minimum context characters | 4644 | 6410 |
+| Maximum context characters | 9370 | 16264 |
+| Mean context characters | 6949.69 | 12693.56 |
+
+The mean context length increased by approximately 82.65% compared
+to Experiment 3B.
+
+Character counts are a proxy for context size and do not represent
+actual generation model token consumption.
+
+### Retrieval Evaluation
+
+The original retrieved pages and similarity distances remained
+identical to Experiments 3A and 3B for all 16 questions.
+
+| Metric | Exp 3A | Exp 3B | Exp 3C |
+|--------|-------:|-------:|-------:|
+| Hit@4 | 100.00% | 100.00% | 100.00% |
+| Hit@8 | 100.00% | 100.00% | 100.00% |
+| All@8 | 75.00% | 75.00% | 75.00% |
+| MRR@8 | 0.7976 | 0.7976 | 0.7976 |
+
+These metrics describe the original semantic retrieval results,
+not the final expanded generation context.
+
+Adjacent-page expansion recovered additional supporting pages
+without changing the underlying retrieval algorithm.
+
+### Generation Evaluation
+
+| Metric | Exp 3A | Exp 3B | Exp 3C |
+|--------|-------:|-------:|-------:|
+| Fully correct answers | 7/14 | 8/14 | 9/14 |
+| Partially correct answers | 6/14 | 5/14 | 5/14 |
+| Failed answers | 1/14 | 1/14 | 0/14 |
+| Strict answer accuracy | 50.00% | 57.14% | 64.29% |
+| Correct or partially correct | 92.86% | 92.86% | 100.00% |
+| Citation accuracy | 50.00% | 28.57% | 42.86% |
+| Correct semantic refusals | 2/2 | 2/2 | 2/2 |
+| Programmatically detected refusals | 1/2 | 0/2 | 0/2 |
+| API errors | 0 | 0 | 0 |
+| Truncated responses | 0 | 0 | 0 |
+
+Experiment 3B refers to the selected second execution.
+
+Compared to Experiment 3B:
+
+- Strict answer accuracy improved by 7.14 percentage points.
+- Correct or partially correct answers reached 100%.
+- Citation accuracy improved by 14.29 percentage points.
+- The number of completely failed answerable questions decreased to zero.
+- Mean context length increased by 82.65%.
+
+### Failure Analysis
+
+#### Q13 — Successful Recovery of Cross-Page Evidence
+
+Q13 asks for the training settings and parameter count of the TIFF
+branch of MSTFA.
+
+Experiment 3A refused the question despite retrieving page 22 at rank 1.
+
+Experiment 3B incorrectly attributed the hyperparameters of the
+Evidential Bayesian Fusion component to the TIFF branch.
+
+Page 21 establishes that the TIFF branch corresponds to the
+Wavelet Pyramid Fusion + PA-ConvLSTM + Rotary Temporal Transformer
+architecture.
+
+Page 22 contains the corresponding hyperparameter configuration.
+
+Adjacent-page expansion recovered page 21 alongside page 22.
+
+| Parameter | Exp 3B | Exp 3C |
+|-----------|--------|--------|
+| Optimizer | AdamW | AdamW |
+| Learning rate | 2e-4 | 3e-4 |
+| Epochs | 100 | 150 |
+| Early stopping | None | Patience 40 |
+| Parameters | ~520K | ~4.2M |
+
+All five requested values were correctly identified in Experiment 3C.
+
+This demonstrates that answer-bearing information may require
+supporting entity relationships from neighboring passages.
+
+However, the response omitted explicit page citations.
+
+#### Q9 — Conflicting Evidence Remains Unresolved
+
+Both pages 39 and 40 were available in their entirety.
+
+The narrative identifies Wavelet Pyramid Fusion as the most important
+architectural component, whereas Table 5.2 reports improved numerical
+performance when it is replaced by a plain CNN.
+
+The generated answer followed the narrative and failed to explicitly
+acknowledge the numerical contradiction.
+
+Since the conflicting evidence was available, incomplete retrieval
+is no longer sufficient to explain this failure.
+
+#### Q10 — Conclusion Recovered but Answer Incomplete
+
+Page 42 was successfully recovered through adjacent-page expansion.
+
+The generated response correctly compared the ensemble R2 values:
+
+- MSTFA: 0.929
+- Lightweight ConvLSTM: 0.918
+
+It also identified Lightweight ConvLSTM's satellite-only R2 of 0.928.
+
+However, the answer omitted MSTFA's satellite-only R2 of 0.847
+and rounded several numerical values from the comparison table.
+
+The remaining problem concerns answer completeness and numerical
+precision despite sufficient supporting evidence.
+
+#### Q14 — Comparison Scope
+
+The generated response correctly identified:
+
+- Lightweight ConvLSTM (Satellite Only): MAE = 221.839
+- MSTFA Ensemble: MAE = 246.898
+
+The conclusion on page 42 was available.
+
+However, the response did not explicitly acknowledge that MSTFA
+has the lowest MAE among ensemble configurations, rather than
+among every configuration in the comparison table.
+
+It also cited section 6.1 as though it were a page number.
+
+#### Q11 — Same-Page Improvement Preserved
+
+The model continued to provide all three required formulas:
+
+- NDVI
+- NDWI
+- NDSI_SWIR
+
+However, unsupported explanatory claims and non-standard citations
+remain present.
+
+### Citation Accuracy and Refusal Detection
+
+Citation issues observed:
+
+- Missing explicit page citations.
+- Section identifiers used as page numbers.
+- Non-standard citation delimiters.
+- Unsupported claims associated with otherwise valid citations.
+
+Both unanswerable questions were correctly refused semantically,
+but neither used the prescribed refusal phrase.
+
+This demonstrates the continued limitations of phrase-based
+refusal detection and the need for separate citation validation.
+
+### Limitations
+
+- Adjacent-page expansion substantially increases context size.
+- Neighboring pages may contain irrelevant information.
+- Expansion is unconditional for selected parent pages.
+- Supporting evidence may exist beyond the configured expansion radius.
+- Providing complete evidence does not guarantee correct interpretation.
+- Page-level retrieval metrics do not measure exact evidence coverage.
+- Citation judgments were checked against the original report, but
+  exact grounding was not independently verified for every excerpt.
+- The evaluation contains only 14 answerable questions.
+- Generation variability limits conclusions drawn from individual runs.
+
+### Conclusion
+
+Adjacent-page expansion successfully resolved a persistent numerical
+attribution failure by recovering missing cross-page supporting evidence.
+
+Strict answer accuracy increased to 64.29%, and every answerable
+question received at least a partially correct response.
+
+However, the improvement came with an approximately 82.65% increase
+in mean context length compared to Experiment 3B.
+
+The remaining challenges increasingly concern how the generation model
+interprets available evidence, including numerical precision,
+contradiction recognition and citation correctness.
+
+These findings motivate more selective context expansion strategies.
+
 ### Next Experiment
 
-Experiment 3C — Adjacent-Page Context Expansion
+Experiment 3D — Hierarchical Retrieval and Automatic Node Merging
 
-Extend parent-page expansion to include neighboring pages.
+- Introduce LlamaIndex HierarchicalNodeParser.
+- Understand explicit parent-child node relationships.
+- Index small leaf nodes for semantic retrieval.
+- Store larger parent nodes separately.
+- Implement AutoMergingRetriever for selective context expansion.
+- Compare answer accuracy, evidence coverage and context size against
+  manual parent-page and adjacent-page expansion.
 
-Expected improvements to investigate:
-
-- Q13: Recover the TIFF branch's architectural definition from page 21.
-- Q10 and Q14: Recover the conclusion from page 42.
-- Q9: Improve access to conflicting evidence on pages 39 and 40.
-
-Monitor answer accuracy, citation correctness, evidence completeness
-and context size to determine whether additional context is beneficial.
+Auto-merging may reduce unnecessary context, but its effectiveness
+will depend on the retrieved child nodes and the selected merge threshold.

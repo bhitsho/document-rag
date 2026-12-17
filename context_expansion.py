@@ -53,22 +53,109 @@ def expand_parent_pages(
 
     return expanded_hits
 
-if __name__ == "__main__":
-    pages = load_page_lookup("extracted_pages_repaired.json")
+def expand_adjacent_pages(
+    context_hits: list[dict],
+    page_lookup: dict[int, str],
+    radius: int = 1
+) -> list[dict]:
 
-    hits = [
-        {"page": 22, "text": "Chunk A", "distance": 0.50},
-        {"page": 33, "text": "Chunk B", "distance": 0.51},
-        {"page": 22, "text": "Chunk C", "distance": 0.53},
-        {"page": 41, "text": "Chunk D", "distance": 0.56},
-        {"page": 45, "text": "Chunk E", "distance": 0.59}
+    if radius < 0:
+        raise ValueError("radius must be non-negative")
+
+    # Identify pages already available in their entirety
+    complete_pages = {
+        hit["page"]
+        for hit in context_hits
+        if hit.get("source") in ("parent_page", "adjacent_page")
+    }
+
+    # Identify neighboring pages to expand
+    adjacent_pages = []
+    seen_neighbors = set()
+
+    for hit in context_hits:
+
+        if hit.get("source") != "parent_page":
+            continue
+
+        page = hit["page"]
+
+        for neighbor in range(page - radius, page + radius + 1):
+
+            if neighbor == page:
+                continue
+
+            if neighbor not in page_lookup:
+                continue
+
+            if neighbor in complete_pages:
+                continue
+
+            if neighbor in seen_neighbors:
+                continue
+
+            adjacent_pages.append(neighbor)
+            seen_neighbors.add(neighbor)
+
+    expanded_hits = []
+    added_pages = set()
+
+    # Replace existing partial chunks with complete adjacent pages
+    for hit in context_hits:
+
+        page = hit["page"]
+
+        if page in seen_neighbors:
+
+            if page in added_pages:
+                continue
+
+            expanded_hits.append({
+                "page": page,
+                "text": page_lookup[page],
+                "distance": None,
+                "source": "adjacent_page"
+            })
+
+            added_pages.add(page)
+
+        else:
+            expanded_hits.append(hit.copy())
+
+    # Append neighboring pages not previously represented
+    for page in adjacent_pages:
+
+        if page in added_pages:
+            continue
+
+        expanded_hits.append({
+            "page": page,
+            "text": page_lookup[page],
+            "distance": None,
+            "source": "adjacent_page"
+        })
+
+        added_pages.add(page)
+
+    return expanded_hits
+
+if __name__ == "__main__":
+
+    context_hits = [
+        {"page": 22, "text": "Full page 22", "source": "parent_page"},
+        {"page": 21, "text": "Partial chunk A"},
+        {"page": 21, "text": "Partial chunk B"},
+        {"page": 33, "text": "Unrelated chunk"}
     ]
 
-    expanded = expand_parent_pages(hits, pages)
+    page_lookup = {
+        21: "Full page 21",
+        22: "Full page 22",
+        23: "Full page 23",
+        33: "Full page 33"
+    }
+
+    expanded = expand_adjacent_pages(context_hits, page_lookup)
 
     for hit in expanded:
-        print(
-            f"Page: {hit['page']} | "
-            f"Source: {hit.get('source', 'retrieved')} | "
-            f"Characters: {len(hit['text'])}"
-        )
+        print(hit["page"], hit["text"], hit.get("source"))

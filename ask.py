@@ -18,7 +18,8 @@ import unicodedata
 from retrieve import load_retriever, retrieve
 from context_expansion import (
     load_page_lookup,
-    expand_parent_pages
+    expand_parent_pages,
+    expand_adjacent_pages
 )
 from config import EXPERIMENTS, GEN_MODEL_NAME, DEFAULT_K
 from dotenv import load_dotenv
@@ -292,6 +293,12 @@ if __name__ == "__main__":
         default=0,
         help="Expand the source pages of the top N retrieved chunks"
     )
+    parser.add_argument(
+        "--adjacent-radius",
+        type=int,
+        default=0,
+        help="Number of neighboring pages to include around expanded parent pages"
+    )
 
     args = parser.parse_args()
 
@@ -314,6 +321,12 @@ if __name__ == "__main__":
 
     if args.no_context and args.expand_parents:
         parser.error("--expand-parents requires context retrieval")
+
+    if args.adjacent_radius < 0:
+        parser.error("--adjacent-radius must be non-negative")
+
+    if args.adjacent_radius > 0 and args.expand_parents == 0:
+        parser.error("--adjacent-radius requires parent-page expansion")
 
     page_lookup = None
 
@@ -367,6 +380,13 @@ if __name__ == "__main__":
                     question_hits,
                     page_lookup,
                     top_n=args.expand_parents
+                )
+
+            if args.adjacent_radius > 0:
+                context_hits = expand_adjacent_pages(
+                    context_hits,
+                    page_lookup,
+                    radius=args.adjacent_radius
                 )
 
             context = build_context(context_hits)
@@ -466,7 +486,9 @@ if __name__ == "__main__":
                 "context_pages": [],
                 "expanded_pages": [],
                 "expand_parents": args.expand_parents,
-                "context_characters": 0 
+                "context_characters": 0 ,
+                "adjacent_radius": args.adjacent_radius,
+                "adjacent_pages": [],
             }
 
             try:
@@ -504,6 +526,13 @@ if __name__ == "__main__":
                             top_n=args.expand_parents
                         )
 
+                    if args.adjacent_radius > 0:
+                        context_hits = expand_adjacent_pages(
+                            context_hits,
+                            page_lookup,
+                            radius=args.adjacent_radius
+                        )
+
                     # Record actual context supplied to the LLM
                     record["context_pages"] = [
                         hit["page"] for hit in context_hits
@@ -512,6 +541,11 @@ if __name__ == "__main__":
                     record["expanded_pages"] = [
                         hit["page"] for hit in context_hits
                         if hit.get("source") == "parent_page"
+                    ]
+
+                    record["adjacent_pages"] = [
+                        hit["page"] for hit in context_hits
+                        if hit.get("source") == "adjacent_page"
                     ]
 
                     context = build_context(context_hits)
