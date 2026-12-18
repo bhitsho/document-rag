@@ -187,3 +187,4 @@ results_*.json
 answers_*.json
 labels_*.json
 storage_hierarchical/
+storage_documents/
