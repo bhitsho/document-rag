@@ -1946,3 +1946,134 @@ that directly evaluates question-chunk relevance rather than
 relying solely on independent retrieval ranks.
 
 Cross-encoder reranking will be investigated next.
+
+## 19. Experiment 3F: Cross-Encoder Reranking
+
+### Objective
+
+Investigate whether a second-stage relevance model can improve
+hybrid retrieval by directly scoring question-chunk pairs
+instead of relying solely on reciprocal rank fusion.
+
+### Implementation
+
+- Reused the sentence-aware chunks from Experiment 3A.
+- Retained dense and BM25 hybrid retrieval from Experiment 3E.
+- Used cross-encoder/ms-marco-MiniLM-L6-v2 for reranking.
+- Retrieved 20 candidates per retrieval branch.
+- RRF constant: 60.
+- Retained 20 fused candidates for reranking.
+- Selected the final 8 chunks by descending cross-encoder score.
+- Preserved original ranks, retrieval scores, candidate IDs
+  and final reranking scores.
+- Initialized the reranker once per execution.
+- Generation prompt: v2.
+- Manual context expansion and automatic parent merging disabled.
+
+### Retrieval Results
+
+Using the original benchmark annotations:
+
+| Metric | Dense (3A) | Hybrid (3E) | Reranked (3F) |
+|---|---:|---:|---:|
+| Hit@4 | 100% | 100% | 92.86% |
+| Hit@8 | 100% | 100% | 100% |
+| All@8 | 75% | 75% | 100% |
+| MRR@8 | 0.7976 | 0.6964 | 0.8000 |
+
+Cross-encoder reranking improved MRR relative to hybrid
+retrieval by 14.88% and achieved complete page coverage
+for all four annotated multi-passage questions.
+
+### Benchmark Annotation Correction
+
+During analysis, page 21 was identified as necessary evidence
+for Q13 because it establishes the relationship between the
+MSTFA TIFF branch and the architecture named in the page 22
+hyperparameter table.
+
+Page 21 was subsequently added to Q13's source_pages.
+
+Under the updated annotation, Experiment 3F would achieve:
+
+- Hit@4: 100%.
+- Hit@8: 100%.
+- MRR@8: 0.8571.
+
+The original metrics are retained for historical comparison.
+Previous experiments must be recalculated using the updated
+annotations before comparing revised metrics.
+
+### Generation Results
+
+Across 14 answerable questions:
+
+- Correct: 7.
+- Partially correct: 6.
+- Generation failures: 1.
+- Strict accuracy: 50%.
+- Correct or partially correct: 92.86%.
+- Citation correctness: 6/14 (42.86%).
+
+Both unanswerable questions received valid semantic refusals.
+One matched the exact configured refusal phrase.
+
+All 16 API requests completed with finish_reason="stop".
+
+Mean context length: 4977.63 characters.
+
+Context reduction compared with Experiment 3C: 60.79%.
+
+### Observations
+
+- Reranking recovered both necessary source pages for Q13.
+  The architecture-description chunk moved from RRF rank 13
+  to reranked position 1.
+
+- Q13 was answered correctly without manual context expansion.
+
+- All four annotated multi-passage questions achieved complete
+  page-level coverage.
+
+- Generation failures decreased from three in Experiment 3E
+  to one in Experiment 3F without increasing context size.
+
+- Q14 exposed a structured-data chunking limitation.
+  The value 246.898 was truncated to 246 at a chunk boundary,
+  causing the LLM to report a nonexistent numerical conflict.
+
+- Q4 contained the correct NDVI equation but incorrectly
+  identified the B8 spectral band.
+
+- Citation formatting, numerical attribution, answer
+  completeness and contradiction handling remain inconsistent.
+
+- High cross-encoder relevance scores do not guarantee
+  question answerability, as demonstrated by Q16.
+
+### Limitations
+
+- Reranking cannot recover evidence absent from its candidate pool.
+- Cross-encoder inference introduces additional computational cost.
+- Sentence-aware chunking can still split structured numerical data.
+- Page-level retrieval metrics do not establish complete evidence
+  coverage at the chunk level.
+- The evaluation dataset is small, and generation results
+  represent a single run per experimental configuration.
+
+### Conclusion
+
+Cross-encoder reranking improves hybrid retrieval relevance
+and multi-passage coverage.
+
+Although strict generation accuracy remains unchanged relative
+to Experiment 3E, the number of failed answers decreases
+substantially.
+
+Experiment 3C remains the strongest configuration by answer
+quality, while Experiment 3F provides a substantially more
+context-efficient alternative.
+
+Further improvements should focus on evidence completeness,
+citation validation and grounded generation rather than
+introducing additional retrieval architectures.

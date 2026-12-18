@@ -114,7 +114,7 @@
       "type": "table_number",
       "question": "What are the training settings and parameter count of MSTFA's TIFF branch?",
       "expected_answer": "AdamW optimizer, learning rate 3e-4, 150 epochs, early-stopping patience 40, about 4.2M parameters (WavePyramid + PAConvLSTM + RoPE Transformer).",
-      "source_pages": [22],
+      "source_pages": [22,21],
       "answer_location": "table",
       "verified": false
     },

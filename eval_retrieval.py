@@ -9,7 +9,8 @@ from config import EXPERIMENTS
 SCORE_FIELDS = {
     "dense": ("distance", "Distance"),
     "sparse": ("bm25_score", "BM25"),
-    "hybrid": ("rrf_score", "RRF")
+    "hybrid": ("rrf_score", "RRF"),
+    "reranked": ("rerank_score", "Rerank")
 }
 
 def score_hit(expected_pages, question_hits, cutoff):
@@ -99,7 +100,18 @@ def evaluate_retrieval(question_list, hits):
             "top_rrf_score": (
                 question_hits[0].get("rrf_score")
                 if question_hits else None
-            )
+            ),
+            "top_rerank_score": (
+                question_hits[0].get("rerank_score")
+                if question_hits else None
+            ),
+            "retrieved_ids": [hit["id"] for hit in question_hits],
+            "original_ranks": [
+                hit.get("original_rank") for hit in question_hits
+            ],
+            "rerank_scores": [
+                hit.get("rerank_score") for hit in question_hits
+            ]
         })
 
     return records
@@ -297,9 +309,26 @@ if __name__ == "__main__":
         help="Reciprocal Rank Fusion smoothing constant"
     )
 
+    parser.add_argument(
+        "--rerank",
+        action="store_true",
+        help="Enable cross-encoder reranking"
+    )
+
+    parser.add_argument(
+        "--rerank-k",
+        type=int,
+        default=20,
+        help="Number of candidates supplied to the reranker"
+    )
+
     args = parser.parse_args()
 
     k = 8
+    retrieval_k = args.rerank_k if args.rerank else k
+
+    if args.rerank and args.rerank_k < k:
+        parser.error("--rerank-k must be at least 8")
 
     if args.strategy in ("sparse", "hybrid") and args.mode != "sentence":
         parser.error("Sparse and hybrid evaluation currently require --mode sentence")
@@ -307,8 +336,11 @@ if __name__ == "__main__":
     if args.mode == "hierarchical":
         parser.error("Hierarchical retrieval requires its own evaluation adapter")
 
-    if args.candidate_k < k:
-        parser.error("--candidate-k must be at least 8")
+    if args.strategy == "hybrid" and args.candidate_k < retrieval_k:
+        parser.error(
+            "--candidate-k must be at least the requested retrieval depth "
+            "(--rerank-k when reranking is enabled, otherwise 8)"
+        )
 
     if args.rrf_constant <= 0:
         parser.error("--rrf-constant must be greater than zero")
@@ -355,6 +387,13 @@ if __name__ == "__main__":
         collection_name = collection.name
         stored_chunks = collection.count()
 
+    reranker_model = None
+
+    if args.rerank:
+        from rerank import RERANKER_MODEL, load_reranker, rerank_batch
+        reranker_model = RERANKER_MODEL
+        reranker = load_reranker()
+
     # Display experimental configuration
     print(f"Evaluation version: {args.version}")
     print(f"Extraction mode: {args.mode}")
@@ -367,16 +406,22 @@ if __name__ == "__main__":
         print(f"Candidate k per branch: {args.candidate_k}")
         print(f"RRF constant: {args.rrf_constant}")
 
+    print(f"Reranking enabled: {args.rerank}")
+
+    if args.rerank:
+        print(f"Reranker model: {reranker_model}")
+        print(f"Rerank candidate k: {retrieval_k}")
+
     print(f"Evaluation questions: {len(questions)}")
 
     # Retrieve all questions
     if args.strategy == "dense":
 
-        hits = retrieve(model, collection, questions, k)
+        hits = retrieve(model, collection, questions, retrieval_k)
 
     elif args.strategy == "sparse":
 
-        hits = retrieve_sparse(bm25, chunks, questions, k=k)
+        hits = retrieve_sparse(bm25, chunks, questions, k=retrieval_k)
 
     else:
 
@@ -386,16 +431,36 @@ if __name__ == "__main__":
             bm25,
             chunks,
             questions,
-            k=k,
+            k=retrieval_k,
             candidate_k=args.candidate_k,
             rrf_constant=args.rrf_constant
         )
 
-    # Evaluate
+    # Preserve candidate results for post-reranking analysis.
+    original_hits = hits
+
+    if args.rerank:
+        hits = rerank_batch(
+            reranker,
+            questions,
+            original_hits,
+            k=k
+        )
+
+    # Evaluate final top-eight ranking
     records = evaluate_retrieval(question_list, hits)
 
     # Include experiment metadata
-    for record in records:
+    for record, candidates in zip(records, original_hits):
+        record["rerank"] = args.rerank
+        record["rerank_k"] = args.rerank_k if args.rerank else None
+        record["reranker_model"] = reranker_model
+        record["candidate_pages"] = (
+            [hit["page"] for hit in candidates] if args.rerank else []
+        )
+        record["candidate_ids"] = (
+            [hit["id"] for hit in candidates] if args.rerank else []
+        )
         record["mode"] = args.mode
         record["collection"] = collection_name
         record["k"] = k
@@ -408,9 +473,11 @@ if __name__ == "__main__":
         )
 
     # Display results
-    print_table(records, args.strategy)
+    score_strategy = "reranked" if args.rerank else args.strategy
+
+    print_table(records, score_strategy)
     print_summary(records)
-    print_diagnostics(question_list, hits, records, args.strategy)
+    print_diagnostics(question_list, hits, records, score_strategy)
 
     # Save results without chunk text
     with open(output_file, "x", encoding="utf-8") as f:

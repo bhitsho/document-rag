@@ -260,9 +260,11 @@ def retrieve_hierarchical(
 def retrieve_flat(questions, args):
     """Run a flat retrieval strategy and return hits and collection name."""
 
+    retrieval_k = args.rerank_k if args.rerank else args.k
+
     if args.strategy == "dense":
         model, collection = load_retriever(args.mode)
-        return retrieve(model, collection, questions, args.k), collection.name
+        return retrieve(model, collection, questions, retrieval_k), collection.name
 
     if args.strategy == "sparse":
         from retrieve_sparse import load_sparse_retriever, retrieve_sparse
@@ -270,7 +272,7 @@ def retrieve_flat(questions, args):
         bm25, chunks = load_sparse_retriever(
             EXPERIMENTS["sentence"]["chunks_file"]
         )
-        hits = retrieve_sparse(bm25, chunks, questions, k=args.k)
+        hits = retrieve_sparse(bm25, chunks, questions, k=retrieval_k)
         return hits, None
 
     if args.strategy == "hybrid":
@@ -279,7 +281,7 @@ def retrieve_flat(questions, args):
         model, collection, bm25, chunks = load_hybrid_retriever()
         hits = retrieve_hybrid(
             model, collection, bm25, chunks, questions,
-            k=args.k,
+            k=retrieval_k,
             candidate_k=args.candidate_k,
             rrf_constant=args.rrf_constant
         )
@@ -383,6 +385,19 @@ if __name__ == "__main__":
         help="Reciprocal Rank Fusion smoothing constant"
     )
 
+    parser.add_argument(
+        "--rerank",
+        action="store_true",
+        help="Enable cross-encoder reranking"
+    )
+
+    parser.add_argument(
+        "--rerank-k",
+        type=int,
+        default=20,
+        help="Number of candidates supplied to the reranker"
+    )
+
     args = parser.parse_args()
 
     # Argument validation
@@ -436,9 +451,27 @@ if __name__ == "__main__":
                 "retrieval in this experiment"
             )
 
+    if args.rerank:
+
+        if args.no_context or args.mode == "hierarchical":
+            parser.error("--rerank requires flat context retrieval")
+
+        if args.expand_parents or args.adjacent_radius:
+            parser.error(
+                "Manual expansion cannot be combined with reranking "
+                "in this experiment"
+            )
+
+        if args.rerank_k < args.k:
+            parser.error("--rerank-k must be greater than or equal to --k")
+
+    retrieval_k = args.rerank_k if args.rerank else args.k
+
     if args.strategy == "hybrid":
-        if args.candidate_k < args.k:
-            parser.error("--candidate-k must be greater than or equal to --k")
+        if args.candidate_k < retrieval_k:
+            parser.error(
+                "--candidate-k must be at least the requested retrieval depth"
+            )
 
         if args.rrf_constant <= 0:
             parser.error("--rrf-constant must be greater than zero")
@@ -449,6 +482,13 @@ if __name__ == "__main__":
         page_lookup = load_page_lookup(
             EXPERIMENTS[args.mode]["pages_file"]
         )
+
+    reranker_model = None
+
+    if args.rerank:
+        from rerank import RERANKER_MODEL, load_reranker, rerank_batch
+
+        reranker_model = RERANKER_MODEL
 
     # Initialize API client once
 
@@ -495,6 +535,12 @@ if __name__ == "__main__":
             else:
 
                 hits, _ = retrieve_flat([question], args)
+
+                if args.rerank:
+                    reranker = load_reranker()
+                    hits = rerank_batch(
+                        reranker, [question], hits, k=args.k
+                    )
 
                 question_hits = hits[0]
                 context_hits = question_hits
@@ -566,6 +612,7 @@ if __name__ == "__main__":
         # Initialize retrieval once
 
         hits = None
+        candidate_hits = None
         collection_name = None
 
         if not args.no_context:
@@ -585,6 +632,14 @@ if __name__ == "__main__":
 
                 hits, collection_name = retrieve_flat(questions, args)
 
+                if args.rerank:
+
+                    candidate_hits = hits
+
+                    reranker = load_reranker()
+                    hits = rerank_batch(
+                        reranker, questions, candidate_hits, k=args.k
+                    )
 
         results = []
 
@@ -641,6 +696,13 @@ if __name__ == "__main__":
                 "sparse_ranks": [],
                 "bm25_scores": [],
                 "rrf_scores": [],
+                "rerank": args.rerank,
+                "rerank_k": args.rerank_k if args.rerank else None,
+                "reranker_model": reranker_model,
+                "candidate_pages": [],
+                "candidate_ids": [],
+                "original_ranks": [],
+                "rerank_scores": [],
                 "merge_threshold": (
                     args.merge_threshold
                     if args.mode == "hierarchical" and not args.no_context
@@ -687,6 +749,24 @@ if __name__ == "__main__":
 
                         question_hits = hits[i]
 
+                        if args.rerank:
+
+                            record["candidate_pages"] = [
+                                hit["page"] for hit in candidate_hits[i]
+                            ]
+
+                            record["candidate_ids"] = [
+                                hit["id"] for hit in candidate_hits[i]
+                            ]
+
+                            record["original_ranks"] = [
+                                hit["original_rank"] for hit in question_hits
+                            ]
+
+                            record["rerank_scores"] = [
+                                hit["rerank_score"] for hit in question_hits
+                            ]
+
                         if args.strategy == "dense":
 
                             record["distances"] = [
@@ -695,9 +775,10 @@ if __name__ == "__main__":
 
                         elif args.strategy == "sparse":
 
-                            record["sparse_ranks"] = list(
-                                range(1, len(question_hits) + 1)
-                            )
+                            record["sparse_ranks"] = [
+                                hit.get("original_rank", rank)
+                                for rank, hit in enumerate(question_hits, start=1)
+                            ]
 
                             record["bm25_scores"] = [
                                 float(hit["bm25_score"]) for hit in question_hits
