@@ -2095,3 +2095,29 @@ Validation:
 - Unanswerable question correctly refused in both modes.
 - Physical PDF page numbering preserved.
 - BM25 resources successfully reused across requests.
+
+## 21. FastAPI Backend
+
+Implemented a REST API exposing the generalized RAG pipeline.
+
+Endpoints:
+- GET /health
+- GET /documents
+- POST /documents
+- GET /documents/{document_id}
+- GET /documents/{document_id}/pdf
+- POST /ask
+
+Features:
+- Shared RAG engine initialized through application lifespan.
+- PDF upload with file type and size validation.
+- Temporary file management.
+- Persistent document storage and duplicate detection.
+- Original PDF access using physical page numbers.
+- Pydantic request validation.
+- Standard and Precision retrieval modes.
+- HTTP error handling for invalid requests and LLM API failures.
+
+The API separates document management, retrieval and generation
+from the frontend.
+
