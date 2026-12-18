@@ -2077,3 +2077,21 @@ context-efficient alternative.
 Further improvements should focus on evidence completeness,
 citation validation and grounded generation rather than
 introducing additional retrieval architectures.
+
+## 20. Generalized RAG Engine
+
+Implemented a reusable RAGEngine class supporting:
+- Document-specific retrieval.
+- Shared embedding model and LLM client.
+- Standard mode: dense retrieval with parent and adjacent page expansion.
+- Precision mode: dense and BM25 retrieval, RRF fusion and cross-encoder reranking.
+- Lazy reranker initialization.
+- Document-specific BM25 caching.
+- Grounded answer generation using prompt v3.
+- Structured responses containing answers, retrieval metadata and source excerpts.
+
+Validation:
+- Answerable questions successfully answered in both modes.
+- Unanswerable question correctly refused in both modes.
+- Physical PDF page numbering preserved.
+- BM25 resources successfully reused across requests.
