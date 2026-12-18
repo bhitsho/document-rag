@@ -1,0 +1,98 @@
+[
+    {
+        "id": 1,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct mission, 10 m resolution and five-day revisit cycle; omits native 20 m resolution of B11/B12 and the band-specific resampling detail. Non-prescribed citation delimiters; page 1 does not establish resampling."
+    },
+    {
+        "id": 2,
+        "label": "correct",
+        "citation_ok": false,
+        "note": "All ten cities correctly listed. Page 6 supports the answer, but page 8 does not contain the city list. Citation delimiters also violate the prescribed format."
+    },
+    {
+        "id": 3,
+        "label": "correct",
+        "citation_ok": false,
+        "note": "Correct six-month sliding window [t-6, t-1] and next-month dengue incidence; page 9 supports the answer. Non-prescribed citation delimiters."
+    },
+    {
+        "id": 4,
+        "label": "correct",
+        "citation_ok": false,
+        "note": "Correct NDVI formula and B8 NIR/B4 red identities, with wavelengths supported by the band table on page 7. Non-prescribed citation delimiters."
+    },
+    {
+        "id": 5,
+        "label": "partially_correct",
+        "citation_ok": true,
+        "note": "Correct cloud-free selection and monthly median compositing, with relevant citations to pages 7, 8 and 9. Repeats the contradictory cloud-free imagery removal wording from page 9 without flagging the conflict. Citations themselves identify the supporting text correctly."
+    },
+    {
+        "id": 6,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct MSE + 0.1 x SMAPE composite loss, supported by page 12."
+    },
+    {
+        "id": 7,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct AdamW optimizer and 15 to 40 early-stopping patience range, supported by page 45."
+    },
+    {
+        "id": 8,
+        "label": "correct",
+        "citation_ok": false,
+        "note": "Correct inverse validation-MAE weighting, equations and intended compensation for cloudy imagery. Section 4.3.2 incorrectly cited as a page; per-input recalculation of weights and categorical immunity to imagery quality are not established."
+    },
+    {
+        "id": 9,
+        "label": "generation_failure",
+        "citation_ok": false,
+        "note": "Empty answer with finish_reason=length, despite error=null. Both pages 39 and 40 occur in retrieval; no answer produced, so factual reconciliation cannot be evaluated. Counted as generation failure in this run."
+    },
+    {
+        "id": 10,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct MSTFA satellite/ensemble R2 and within-model error reductions, but omits Lightweight ConvLSTM R2 comparison (0.928 satellite-only, 0.918 ensemble), with page 42 missing. Generalization conclusion is unsupported by the within-model gains alone; page 41 actually reports Lightweight ConvLSTM metrics."
+    },
+    {
+        "id": 11,
+        "label": "correct",
+        "citation_ok": false,
+        "note": "Correct ecological relationships and all three formulas. Correctly distinguishes B8 NIR from B12 SWIR. Band identification and B12 wavelength are not directly supported by the attached citations to pages 1 and 8; page 7 supports B12 wavelength. Core answer is correct, but claim-level citation coverage is incomplete."
+    },
+    {
+        "id": 12,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct R2 values, absolute and reported relative improvement (+9.68%), and formula supported by pages 41 and 23."
+    },
+    {
+        "id": 13,
+        "label": "generation_failure",
+        "citation_ok": false,
+        "note": "Misattributes approximately 18,000 parameters of Lightweight ConvLSTM's CompactLSTM branch (page 11) to MSTFA TIFF, refuses remaining settings. Page 22 contains the correct table but page 21 identifying the TIFF architecture is missing."
+    },
+    {
+        "id": 14,
+        "label": "partially_correct",
+        "citation_ok": true,
+        "note": "Correct overall lowest MAE (221.839 for satellite-only Lightweight ConvLSTM), supported by page 41. Correctly acknowledges missing conclusion; page 42 was not retrieved, so ensemble-only qualification is missing."
+    },
+    {
+        "id": 15,
+        "label": "correct_refusal",
+        "citation_ok": null,
+        "note": "Correct semantic refusal of wall-clock training duration; incorrectly implies the 150-epoch configuration proves completed epochs. This is only one component's training setting, not whole-model duration. Exact refusal flag false."
+    },
+    {
+        "id": 16,
+        "label": "correct_refusal",
+        "citation_ok": null,
+        "note": "Correct semantic refusal of Lucknow-specific figure interpretation, distinguishing the general textual GradCAM observations from city-specific evidence. Exact refusal flag false."
+    }
+]

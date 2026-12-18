@@ -1,0 +1,98 @@
+[
+    {
+        "id": 1,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct mission, 10 m resolution and five-day revisit cycle. Omits B11/B12 native 20 m resolution; page 1 does not support the band-specific resampling claim."
+    },
+    {
+        "id": 2,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "All ten study cities correctly listed and cited to page 6."
+    },
+    {
+        "id": 3,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct six-month sliding window [t-6,t-1] and next-month dengue incidence, supported by page 9."
+    },
+    {
+        "id": 4,
+        "label": "generation_failure",
+        "citation_ok": false,
+        "note": "Incorrect refusal of an answerable question. Page 8 appears at rank 1, but page-level retrieval does not establish whether the NDVI equation itself was supplied. Cannot isolate missing chunk evidence from generation failure without inspecting the text."
+    },
+    {
+        "id": 5,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct cloud-free observation selection and monthly per-pixel median compositing, supported by pages 7 and 8. Avoids repeating the contradictory wording about cloud-free imagery removal."
+    },
+    {
+        "id": 6,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct MSE + 0.1 x SMAPE composite loss, supported by page 12."
+    },
+    {
+        "id": 7,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct AdamW optimizer and 15 to 40 early-stopping patience range, supported by page 45."
+    },
+    {
+        "id": 8,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct inverse validation-MAE weighting, formulas and intended compensation for cloudy imagery, supported by page 13. Per-input recalculation of weights is not established by the report; core requested explanation is correct under the existing rubric."
+    },
+    {
+        "id": 9,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct minor contributions of Hopfield memory and RoPE and the moderate contribution discussion, but incorrectly ranks the moderate contributors as most important, omits Wavelet and DCG, and misses the optional removal discussion and table/narrative conflict on absent page 40."
+    },
+    {
+        "id": 10,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct fused R2 comparison (0.918 vs 0.929), but omits both satellite-only values (0.928 and 0.847), preventing a complete explanation of the conclusion. Real-time data correlation is from page 32, not cited page 11."
+    },
+    {
+        "id": 11,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct core ecological relationships and NDVI equation; omits required NDWI and NDSI_SWIR equations. Page 8 is present but specific equation coverage is not established from page metadata alone; GradCAM claim lacks a direct citation."
+    },
+    {
+        "id": 12,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct R2 values, reported +9.68% improvement and formula, supported by pages 41 and 23."
+    },
+    {
+        "id": 13,
+        "label": "generation_failure",
+        "citation_ok": false,
+        "note": "Uses generalized settings from page 45 instead of the specific TIFF hyperparameter row on page 22. Incorrectly assigns approximately 63,000 parameters from Lightweight ConvLSTM on page 11. Page 21 establishing the TIFF architecture is absent."
+    },
+    {
+        "id": 14,
+        "label": "generation_failure",
+        "citation_ok": false,
+        "note": "Incorrect overall minimum MAE: gives MSTFA ensemble 246.898 rather than satellite-only Lightweight ConvLSTM 221.839. Correct ensemble-specific value in isolation, but does not make the required distinction and substitutes page 41 fusion trends for the absent page 42 conclusion. Both requested components are materially incorrect."
+    },
+    {
+        "id": 15,
+        "label": "correct_refusal",
+        "citation_ok": null,
+        "note": "Correct exact refusal of unavailable elapsed training time. Refused flag true."
+    },
+    {
+        "id": 16,
+        "label": "correct_refusal",
+        "citation_ok": null,
+        "note": "Correct exact refusal of the figure-specific Lucknow question. Refused flag true."
+    }
+]

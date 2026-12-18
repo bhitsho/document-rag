@@ -185,6 +185,11 @@ chunks*.json
 chroma_db
 results_*.json
 answers_*.json
-labels_*.json
 storage_hierarchical/
 storage_documents/
+
+# Additional secrets and private documents
+.env.*
+!.env.example
+.streamlit/secrets.toml
+*.pdf

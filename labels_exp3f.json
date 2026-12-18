@@ -1,0 +1,98 @@
+[
+    {
+        "id": 1,
+        "label": "partially_correct",
+        "citation_ok": true,
+        "note": "Correct Sentinel-2 mission, general native range 10–60 m, resampling to 10 m and five-day revisit. Omits specific B11/B12 native 20 m resolution required by expected answer. Pages 6, 1 and 4 support the stated facts."
+    },
+    {
+        "id": 2,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "All ten cities correctly listed; pages 6 and 35 support the list."
+    },
+    {
+        "id": 3,
+        "label": "correct",
+        "citation_ok": false,
+        "note": "Correct six-month window and next-month incidence. Page 9 is the supporting source; page 12 does not specify the window or target month, and is cited alone for the prediction."
+    },
+    {
+        "id": 4,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct NDVI equation and B4 red band, but B8 is NIR, not Red-Edge. Page 8 supports equation; band identities are in the table on page 7, which was not retrieved."
+    },
+    {
+        "id": 5,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct monthly cloud-free selection and median compositing, but repeats contradictory cloud-free imagery removal wording without flagging conflict. Section 3.3 is cited as a page; cloud-free imagery removal wording is on page 9, not page 8."
+    },
+    {
+        "id": 6,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct MSE + 0.1 x SMAPE loss, supported by page 12."
+    },
+    {
+        "id": 7,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct AdamW optimizer and 15–40 epoch patience range, supported by page 45."
+    },
+    {
+        "id": 8,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct validation-MAE inverse weighting and intended compensation for cloudy imagery, supported by page 13. As in prior runs, actual per-input recalculation of validation weights is not established; core answer correct."
+    },
+    {
+        "id": 9,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct selected deltas and minor contribution of Hopfield/RoPE, but incorrectly ranks Liquid SSM as most important, omits Wavelet/DCG and moderate contributor ranking, fails to identify narrative-table conflict or optional removal on page 40. Both relevant pages were retrieved, but full answer-bearing chunk coverage is uncertain."
+    },
+    {
+        "id": 10,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct fused R2 values (0.918 vs 0.929) and MSTFA satellite-only 0.847, but omits Lightweight ConvLSTM satellite-only 0.928. The approximate 9.7% conclusion wording is from page 42, not page 41 (which reports +9.68%). Generalization is the report's interpretation, not independently established."
+    },
+    {
+        "id": 11,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct SWIR/NDVI ecological relationships and NDVI formula, but omits NDWI and NDSI_SWIR formulas and misidentifies NDWI as SWIR-derived; the report's NDWI uses green B3 and NIR B8. Band and wavelength claims not consistently cited. Page-level coverage alone does not establish whether all formula chunks were provided."
+    },
+    {
+        "id": 12,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct reported R2 values, +9.68% relative improvement and formula, supported by pages 41, 42 and 23. Exact bracketed citations are valid despite extraneous digits after citations; numerical calculation is rounded to reported precision."
+    },
+    {
+        "id": 13,
+        "label": "correct",
+        "citation_ok": false,
+        "note": "All requested TIFF-specific settings and approximate 4.2M parameters correct. Reranking recovered pages 21 and 22. Non-prescribed citation delimiter and missing citation to page 21 for the architectural association."
+    },
+    {
+        "id": 14,
+        "label": "generation_failure",
+        "citation_ok": false,
+        "note": "Wrong overall lowest MAE and model; satellite-only Lightweight ConvLSTM 221.839 is lowest, while MSTFA 246.898 is lowest among ensembles. Treats truncated 246 as an exact table value and falsely interprets a chunk boundary artifact as a numerical discrepancy. Both requested components are materially incorrect."
+    },
+    {
+        "id": 15,
+        "label": "correct_refusal",
+        "citation_ok": null,
+        "note": "Correct exact refusal of unavailable wall-clock training duration; refused flag true."
+    },
+    {
+        "id": 16,
+        "label": "correct_refusal",
+        "citation_ok": null,
+        "note": "Correct semantic refusal of absent Lucknow-specific heatmap description; refused flag false because wording differs from exact configured phrase."
+    }
+]

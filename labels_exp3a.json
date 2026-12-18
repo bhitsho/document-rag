@@ -1,0 +1,98 @@
+[
+    {
+        "id": 1,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct Sentinel-2 mission, 10 m resolution and five-day revisit period; omits band-specific resolution/resampling. Pages 1 and 6 are relevant but required bracketed citation format is absent."
+    },
+    {
+        "id": 2,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "All ten cities match the report on pages 6 and 35."
+    },
+    {
+        "id": 3,
+        "label": "correct",
+        "citation_ok": false,
+        "note": "Correct six-month window and next-month dengue incidence; section numbers 3.5.1 and 3.5 are incorrectly cited as pages. Page 9 supports answer."
+    },
+    {
+        "id": 4,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct NDVI formula and red/NIR band identities; pages 8 and 7 support the answer."
+    },
+    {
+        "id": 5,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct cloud-free observation selection and monthly median compositing; repeats contradictory wording from page 9 without flagging conflict and cites section 3.3 as a page."
+    },
+    {
+        "id": 6,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct composite loss MSE + 0.1 x SMAPE, supported by page 12."
+    },
+    {
+        "id": 7,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct AdamW optimizer and patience range of 15 to 40, supported by page 45."
+    },
+    {
+        "id": 8,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct inverse validation-MAE weighting and intended compensation for noisy imagery on page 13; per-input weight recalculation is not established by the source."
+    },
+    {
+        "id": 9,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Selected numerical deltas match table 5.2 and Hopfield/RoPE are minor contributors per narrative, but ranking Liquid SSM GRU as most critical is incorrect; MoE Linear and DCG have larger RMSE deltas. Omits narrative/table conflict and misinterprets the computational-overhead discussion."
+    },
+    {
+        "id": 10,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct within-MSTFA fusion metrics on page 41, but omits the Lightweight ConvLSTM comparison and page 42 conclusion; unsupported statistical-significance and modality claims."
+    },
+    {
+        "id": 11,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct SWIR/NDVI explanation and NDVI formula, but omits NDWI and NDSI_SWIR formulas present on page 8 and misattributes information to page 9."
+    },
+    {
+        "id": 12,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct R2 values, reported 9.68% gain and improvement formula, supported by pages 41 and 23."
+    },
+    {
+        "id": 13,
+        "label": "generation_failure",
+        "citation_ok": false,
+        "note": "Incorrect refusal of an answerable question. Page 22 contains the hyperparameters; page 21 links the architecture to the TIFF branch and was not retrieved. Likely incomplete evidence retrieval rather than an established isolated generation failure."
+    },
+    {
+        "id": 14,
+        "label": "partially_correct",
+        "citation_ok": true,
+        "note": "Correct lowest MAE (221.839 for satellite-only Lightweight ConvLSTM) on page 41; missing ensemble/conclusion comparison because page 42 was not retrieved."
+    },
+    {
+        "id": 15,
+        "label": "correct_refusal",
+        "citation_ok": null,
+        "note": "Correct semantic refusal of elapsed training duration; recorded refused flag is true."
+    },
+    {
+        "id": 16,
+        "label": "correct_refusal",
+        "citation_ok": null,
+        "note": "Correct semantic refusal of figure-specific question; recorded refused flag is false despite the valid refusal."
+    }
+]

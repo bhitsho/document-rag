@@ -1,0 +1,98 @@
+[
+    {
+        "id": 1,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct Sentinel-2 mission, 10 m resampling and five-day revisit cycle; omits B11 and B12 native 20 m resolutions. Citations use non-prescribed delimiters."
+    },
+    {
+        "id": 2,
+        "label": "correct",
+        "citation_ok": false,
+        "note": "All ten cities are listed correctly. Page 6 supports the list, but 5.3.2 is a section identifier, not a page number."
+    },
+    {
+        "id": 3,
+        "label": "correct",
+        "citation_ok": false,
+        "note": "Correct six-month input window and next-month dengue incidence, supported by page 9. Uses non-prescribed citation delimiters."
+    },
+    {
+        "id": 4,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct NDVI formula and red/NIR bands, supported by pages 8 and 7."
+    },
+    {
+        "id": 5,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct monthly median compositing and cloud-free selection, but repeats contradictory cloud-free imagery removal wording. Page 3 is not the relevant source; 3.5.2 is a section number."
+    },
+    {
+        "id": 6,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct composite loss MSE + 0.1 x SMAPE, supported by page 12."
+    },
+    {
+        "id": 7,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct AdamW optimizer and early-stopping patience range of 15 to 40, supported by page 45."
+    },
+    {
+        "id": 8,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct inverse validation-MAE weighting and intended compensation for noisy imagery, supported by page 13. Runtime weight recalculation is not established by the source."
+    },
+    {
+        "id": 9,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct narrative ranking of Wavelet Pyramid Fusion, DCG and minor Hopfield/RoPE contributions, but omits conflict with Table 5.2, misattributes Hopfield table deltas to page 39, and does not capture the optional-removal recommendation on page 40. Citations do not follow prescribed format."
+    },
+    {
+        "id": 10,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct ensemble comparison and within-MSTFA improvements, but omits Lightweight ConvLSTM satellite-only R2 of 0.928 and its decrease to 0.918 with fusion. Actual conclusion on page 42 was not retrieved. Non-prescribed citation format."
+    },
+    {
+        "id": 11,
+        "label": "correct",
+        "citation_ok": false,
+        "note": "Correct requested ecological relationships and all three index formulas, supported by pages 1 and 8. Additional claims about cooler conditions, adult breeding and primary features are not fully supported by the cited evidence."
+    },
+    {
+        "id": 12,
+        "label": "correct",
+        "citation_ok": false,
+        "note": "Correct R2 values, 9.68% improvement and formula, supported by pages 41 and 23. The citation [page 41, Table 5.4] violates the strict [page N] format."
+    },
+    {
+        "id": 13,
+        "label": "generation_failure",
+        "citation_ok": false,
+        "note": "Incorrectly attributes Evidential Bayesian Fusion settings (2e-4, 100 epochs, about 520k parameters) to the TIFF branch. Page 21 linking the TIFF branch to the correct architecture is absent."
+    },
+    {
+        "id": 14,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct satellite-only Lightweight ConvLSTM lowest MAE of 221.839. Incorrectly claims the conclusion does not assert lowest MAE; page 42 contains the actual conclusion and was not retrieved."
+    },
+    {
+        "id": 15,
+        "label": "correct_refusal",
+        "citation_ok": null,
+        "note": "Correct semantic refusal of unavailable wall-clock training duration; phrase-based refusal flag is false."
+    },
+    {
+        "id": 16,
+        "label": "correct_refusal",
+        "citation_ok": null,
+        "note": "Correct semantic refusal of figure-specific Lucknow heatmap question; phrase-based refusal flag is false."
+    }
+]

@@ -1,0 +1,98 @@
+[
+    {
+        "id": 1,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct mission and revisit cycle; identifies 10 m key bands but omits B11/B12 native 20 m resolution and resampling. Page 1 does not support all band-specific claims."
+    },
+    {
+        "id": 2,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "All ten study cities correctly listed and supported by page 6."
+    },
+    {
+        "id": 3,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct six-month window and next-month incidence, supported by page 9."
+    },
+    {
+        "id": 4,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct NDVI formula and red/NIR bands, supported by pages 8 and 7."
+    },
+    {
+        "id": 5,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct cloud-free selection and monthly median compositing; repeats contradictory cloud-free imagery removal wording without flagging conflict. Page 3 citation is incorrect."
+    },
+    {
+        "id": 6,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct composite loss MSE + 0.1 x SMAPE, supported by page 12."
+    },
+    {
+        "id": 7,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct AdamW optimizer and patience range of 15 to 40, supported by page 45."
+    },
+    {
+        "id": 8,
+        "label": "correct",
+        "citation_ok": false,
+        "note": "Correct inverse validation-MAE weighting and intended compensation for noisy imagery. Uses page references outside the prescribed bracket format; runtime weight recalculation is not established."
+    },
+    {
+        "id": 9,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct narrative ranking and optional removal discussion, but fails to acknowledge conflict between pages 39 and 40 even though both are present. Rounds reported deltas and attributes narrative wording to the wrong page."
+    },
+    {
+        "id": 10,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct conclusion comparison of Lightweight ConvLSTM 0.928 satellite-only, 0.918 ensemble, and MSTFA ensemble 0.929; omits MSTFA satellite-only 0.847, rounds reported values, and uses non-prescribed citation delimiters."
+    },
+    {
+        "id": 11,
+        "label": "correct",
+        "citation_ok": false,
+        "note": "Correct requested ecological relationships and all three formulas. Adds unsupported high SWIR reflectance and cooler microclimate claims; uses non-prescribed citation delimiters."
+    },
+    {
+        "id": 12,
+        "label": "correct",
+        "citation_ok": true,
+        "note": "Correct R2 values, reported 9.68% improvement and formula, supported by pages 41 and 23."
+    },
+    {
+        "id": 13,
+        "label": "correct",
+        "citation_ok": false,
+        "note": "All five requested TIFF branch settings correct: AdamW, 3e-4, 150 epochs, patience 40 and about 4.2M parameters. Pages 21 and 22 establish the relationship. No explicit page citations; unrequested shared training-setting claims not fully established."
+    },
+    {
+        "id": 14,
+        "label": "partially_correct",
+        "citation_ok": false,
+        "note": "Correct lowest overall MAE (221.839) and MSTFA ensemble MAE (246.898), but does not clarify that MSTFA is lowest among ensemble configurations. Cites section 6.1 as a page instead of page 42."
+    },
+    {
+        "id": 15,
+        "label": "correct_refusal",
+        "citation_ok": null,
+        "note": "Correct semantic refusal of elapsed training duration; includes unrequested epoch counts misattributed to page 33. Phrase-based refusal flag false."
+    },
+    {
+        "id": 16,
+        "label": "correct_refusal",
+        "citation_ok": null,
+        "note": "Correct semantic refusal of figure-specific Lucknow question. Phrase-based refusal flag false."
+    }
+]
