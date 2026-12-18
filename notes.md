@@ -2121,3 +2121,32 @@ Features:
 The API separates document management, retrieval and generation
 from the frontend.
 
+## 22. Streamlit Frontend
+
+Implemented an interactive document question-answering interface
+communicating with the FastAPI backend through HTTP requests.
+
+Features:
+- Backend connectivity checks.
+- PDF upload and indexing.
+- Persistent document selection.
+- Standard and Precision retrieval modes.
+- Configurable retrieval depth.
+- Document-specific session chat histories.
+- Clickable page citations.
+- Original PDF access.
+- Expandable retrieved source excerpts.
+- Retrieval scores and context statistics.
+- Refusal and API error display.
+- Document-specific chat clearing.
+
+All frontend integration tests passed.
+
+Current limitations:
+- Chat history is session-specific.
+- Questions are answered independently.
+- Scanned PDFs do not have OCR support.
+- Equation extraction remains imperfect.
+- Complex tables may be incorrectly extracted.
+- Citation links do not guarantee factual support.
+- Application is designed for local, single-user operation.
